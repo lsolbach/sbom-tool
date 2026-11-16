@@ -1,5 +1,10 @@
 #!/bin/sh
 
+# copy old docs to backup
+rm -rf backup
+mkdir backup
+cp -r docs/* backup/
+
 # read model and generate output with overarch
 echo "reading model and generating with overarch"
 java -jar tools/overarch.jar -g templates/gencfg.edn

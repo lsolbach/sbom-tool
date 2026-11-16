@@ -17,6 +17,7 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 
 ## Introduction and Goals
 <!-- PA-BEGIN(Introduction1) -->
+The SBOM Tool is a command-line program that reads CycloneDX and SPDX SBOM files and reports on licenses, copyrights and vulnerabilities. It can fail a CI/CD build on policy violations. It is a one-shot analysis tool: it reads files, optionally asks public vulnerability services, prints a report and exits.
 <!-- PA-END(Introduction1) -->
 
 
@@ -48,10 +49,12 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 | [not the sole vulnerability measure](../sbom-tool/goal/not-sole-vulnerability-measure.md) | The SBOM Tool should not be treated as the only measure for vulnerability checks -- it only reports what the SBOMs and optional lookups contain, never a substitute for dedicated scanning. |
 
 <!-- PA-BEGIN(Introduction2) -->
+The central goal is a single canonical SBOM model: every format adapter parses into it, and all reporting and policy logic works on it only. The CI/CD gate and the offline default shape most other decisions.
 <!-- PA-END(Introduction2) -->
 
 ## Architecture Constraints
 <!-- PA-BEGIN(ArchitectureConstraints1) -->
+The following constraints impact the solution space for the SBOM Tool.
 <!-- PA-END(ArchitectureConstraints1) -->
 
 
@@ -67,6 +70,7 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 
 ## System Context and Scope
 <!-- PA-BEGIN(SystemContext1) -->
+This section describes the system context for and the scope of the SBOM Tool.
 <!-- PA-END(SystemContext1) -->
 
 
@@ -80,6 +84,7 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 
 ### Scope
 <!-- PA-BEGIN(Scope1) -->
+The supported use cases show the scope of the system from a business perspective.
 <!-- PA-END(Scope1) -->
 
 
@@ -114,6 +119,13 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 
 ## Building Blocks
 <!-- PA-BEGIN(BuildingBlocks1) -->
+The system consists of one container, the CLI, which is organized in three layers (details in the code views for the [application](../sbom-tool/code/application.md) and [adapter](../sbom-tool/code/adapter.md) layers):
+
+* **domain**: canonical SBOM model, components, licenses, vulnerabilities, VEX, purl and CVSS parsing. Pure functions, no I/O.
+* **application**: the repository (state and extension points), the report functions and the render extension point.
+* **adapter**: SBOM, license list, policy, vulnerability, VEX and report adapters, and the CLI. Adapters depend inward only and do not depend on each other. The CLI is the composition root that wires them.
+
+
 <!-- PA-END(BuildingBlocks1) -->
 
 
@@ -128,6 +140,14 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 
 ## Runtime View
 <!-- PA-BEGIN(RuntimeView1) -->
+A run of the CLI has these steps:
+
+1. Parse and validate the arguments. Errors and `--help` end the run before anything is read.
+2. Read the SBOMs, then the license and vulnerability policies and the SPDX license list.
+3. If a live source is selected, look up the vulnerabilities of all distinct purls (bounded concurrency, batching).
+4. Read the VEX documents, if a path is given.
+5. Build the requested report and render it as EDN, JSON or Markdown on stdout.
+6. Exit with 0 (success), 1 (policy violation with `--fail-on-violations`), 2 (runtime or data error) or 3 (usage error). Warnings and errors go to stderr.
 <!-- PA-END(RuntimeView1) -->
 
 <!-- PA-BEGIN(RuntimeView2) -->
@@ -135,6 +155,7 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 
 ## Deployment View
 <!-- PA-BEGIN(DeploymentView1) -->
+The tool runs wherever a JVM or Babashka is available, as an uberjar or as a Babashka script, on a developer machine or in a CI job. It has no server component and no persistent state.
 <!-- PA-END(DeploymentView1) -->
 
 
@@ -143,6 +164,7 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 
 ## Crosscutting Concepts
 <!-- PA-BEGIN(CrosscuttingConcepts1) -->
+The crosscutting concepts contain concepts which  apply to the whole system.
 <!-- PA-END(CrosscuttingConcepts1) -->
 
 
@@ -162,6 +184,7 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 
 ## Architecture Decisions
 <!-- PA-BEGIN(ArchitectureDecisions1) -->
+This section lists the architecture decisions, which are provided in form of architecture decision records (ADRs).
 <!-- PA-END(ArchitectureDecisions1) -->
 
 
@@ -177,6 +200,7 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 
 ## Quality Requirements
 <!-- PA-BEGIN(QualityRequirements1) -->
+This sections contains the important quality requirements for the SBOM Tool.
 <!-- PA-END(QualityRequirements1) -->
 
 
@@ -205,6 +229,7 @@ Reads CycloneDX and SPDX software bill of materials files and reports on license
 ## Risk and Technical Debt
 ### Risks
 <!-- PA-BEGIN(Risk1) -->
+This section contains the risks for the project.
 <!-- PA-END(Risk1) -->
 
 | Risk | Description |
