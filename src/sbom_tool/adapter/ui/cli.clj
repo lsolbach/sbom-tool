@@ -4,8 +4,9 @@
             [clojure.tools.cli :as cli]
             [sbom-tool.application.report :as report]
             [sbom-tool.application.template :as template]
+            [sbom-tool.application.repository :as repo]
             [sbom-tool.adapter.ui.errors :as errors]
-            ; initialize adapter
+            ; initialize adapter, required to register the adapter multimethods
             [sbom-tool.adapter.sbom.cdx :as cdx-repo]
             [sbom-tool.adapter.sbom.spdx :as spdx-repo]
             [sbom-tool.adapter.license.spdx :as spdx-license-repo]
@@ -15,8 +16,7 @@
             [sbom-tool.adapter.vulnerability.osv :as osv-repo]
             [sbom-tool.adapter.vex.openvex :as openvex-repo]
             [sbom-tool.adapter.report.markdown :as markdown-report]
-            [sbom-tool.adapter.report.json :as json-report]
-            [sbom-tool.application.repository :as repo])
+            [sbom-tool.adapter.report.json :as json-report])
   (:gen-class))
 
 (def appname "sbom-tool.jar")
