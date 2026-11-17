@@ -48,14 +48,14 @@ The agent skills in [.claude/skills](.claude/skills) are project-independent. Th
 * Public contracts (changes are Tier 3 in the model change policy): CLI options and exit codes, the policy file formats, the report output formats, the supported SBOM formats and versions.
 
 ## Where Things Live
-* Model files in `models/sbom-tool`: `architecture.edn`, `code.edn`, `goals.edn`, `use-cases.edn`, `constraints.edn`, `decisions.edn`, `views.edn`.
+* Model files in `models/sbom-tool`: `architecture.edn`, `code.edn`, `concepts.edn`, `goals.edn`, `use-cases.edn`, `constraints.edn`, `decisions.edn`, `views.edn`.
 * Decisions are `:decision` elements in `decisions.edn`, tagged `"solution strategy"`, linked with `:implements` to goals and constraints.
 * Risks and technical debts are `:risk` elements in `risks.edn`, technical debts are tagged `"technical debt"`, linked with `:risk-for` to the affected elements.
 * Plans for larger features are in `dev/plans/*.md`, ideas in `dev/ideas.md`, assessments in `dev/assessments`. Check for an existing plan before starting and keep its status current.
 * Plan format: title `# Plan: <name>`, header lines `**Status:**`, `**Date:**` (ISO), `**Related:**`, then sections Goals, Non-goals, Problem, Design, Step-by-step implementation, File-by-file summary, Verification, Risks / open questions, Follow-ups. Existing plans are the template.
 * Plan status values in use: `proposed` and `implemented`. No other values are defined; propose any further ones (e.g. for approved or in-progress) to the maintainer instead of inventing them. Only the maintainer moves a plan beyond `proposed`.
 * Tests are `test/**/*_test.clj`, mirroring the source namespaces. The model has no test elements: the `test-agent` works from the use cases in `use-cases.edn`, the Verification sections of plans and the test sources.
-* The model has no requirement, capability, process, concept, deployment or test elements (yet). The product, domain, operations and test agents work from goals, use cases, plans, code and tests, and may propose modelling these areas (Tier 1).
+* The model has no capability, process, deployment or test elements (yet). The product, operations and test agents work from goals, use cases, plans, code and tests, and may propose modelling these areas (Tier 1).
 
 ## Security Starting Points
 * Untrusted inputs: SBOM files (CycloneDX, SPDX), policy config files, CLI arguments.
