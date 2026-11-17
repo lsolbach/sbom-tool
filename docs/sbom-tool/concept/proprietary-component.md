@@ -1,12 +1,16 @@
 
 # Proprietary component (Concept)
 ## Description
-Component declared closed source by the policy; missing license data is expected, not a gap.
+Consolidated component that the license policy designates as closed source; missing license data is expected, not a gap.
 
 ## Superordinates
 | Concept | Description |
 |---|---|
-| [Component matcher](../../sbom-tool/concept/component-matcher.md) | Selects components in a policy by name, name and version, or purl. |
+| [Consolidated component](../../sbom-tool/concept/consolidated-component.md) | One entry per real-world package, merged from all source documents describing it (matched by purl, else CPE; optionally by name and version for unidentified components). Scalar fields take the first non-blank value; disagreements are kept as conflicts. |
+## Other Relations
+| From | Name | To | Description |
+|---|---|---|---|
+| [License policy](../../sbom-tool/concept/license-policy.md) | designates (via matchers) | [Proprietary component](../../sbom-tool/concept/proprietary-component.md) |  |
 
 
 ## Navigation

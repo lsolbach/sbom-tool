@@ -10,6 +10,7 @@ How a license was established for a component: declared by the supplier, conclud
 ## Other Relations
 | From | Name | To | Description |
 |---|---|---|---|
+| [Consolidated component](../../sbom-tool/concept/consolidated-component.md) | has (merged) | [License assertion](../../sbom-tool/concept/license-assertion.md) |  |
 | [License assertion](../../sbom-tool/concept/license-assertion.md) | names | [License](../../sbom-tool/concept/license.md) |  |
 
 

@@ -7,6 +7,11 @@ Copyright statement a component carries. Absence is reported as missing copyrigh
 | Concept | Description |
 |---|---|
 | [Component](../../sbom-tool/concept/component.md) | A piece of software listed in an SBOM (application, library, framework, container, file, ...). Scoped to its source document: its id is only meaningful within that SBOM. |
+## Other Relations
+| From | Name | To | Description |
+|---|---|---|---|
+| [Consolidated component](../../sbom-tool/concept/consolidated-component.md) | has (first non-blank) | [Copyright notice](../../sbom-tool/concept/copyright.md) |  |
+| [Copyright report](../../sbom-tool/concept/copyright-report.md) | reports | [Copyright notice](../../sbom-tool/concept/copyright.md) |  |
 
 
 ## Navigation

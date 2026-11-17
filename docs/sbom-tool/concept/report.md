@@ -13,8 +13,7 @@ Derived, read-only result over the consolidated components, rendered as EDN, JSO
 | From | Name | To | Description |
 |---|---|---|---|
 | [Report](../../sbom-tool/concept/report.md) | covers | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) |  |
-| [Report](../../sbom-tool/concept/report.md) | evaluated under | [Policy](../../sbom-tool/concept/policy.md) |  |
-| [Report](../../sbom-tool/concept/report.md) | lists | [Policy violation](../../sbom-tool/concept/policy-violation.md) |  |
+| [Report](../../sbom-tool/concept/report.md) | rendered as | [Report format](../../sbom-tool/concept/report-format.md) |  |
 
 
 ## Navigation

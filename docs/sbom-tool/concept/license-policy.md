@@ -15,7 +15,11 @@ Whitelist and blacklist of licenses per component type with a default, plus list
 | From | Name | To | Description |
 |---|---|---|---|
 | [License policy](../../sbom-tool/concept/license-policy.md) | assigns | [License status](../../sbom-tool/concept/license-status.md) |  |
+| [License policy](../../sbom-tool/concept/license-policy.md) | designates (via matchers) | [Reviewed component](../../sbom-tool/concept/reviewed-component.md) |  |
+| [License policy](../../sbom-tool/concept/license-policy.md) | designates (via matchers) | [Proprietary component](../../sbom-tool/concept/proprietary-component.md) |  |
+| [License report](../../sbom-tool/concept/license-report.md) | evaluated under | [License policy](../../sbom-tool/concept/license-policy.md) |  |
 | [License policy](../../sbom-tool/concept/license-policy.md) | has rules per | [Component type](../../sbom-tool/concept/component-type.md) |  |
+| [License policy](../../sbom-tool/concept/license-policy.md) | lists (whitelist, blacklist) | [License](../../sbom-tool/concept/license.md) |  |
 
 
 ## Navigation

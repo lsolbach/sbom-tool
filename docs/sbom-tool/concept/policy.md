@@ -8,10 +8,6 @@ Configurable rules loaded from a policy file that drive classification and gatin
 |---|---|
 | [License policy](../../sbom-tool/concept/license-policy.md) | Whitelist and blacklist of licenses per component type with a default, plus lists of proprietary and reviewed components. |
 | [Vulnerability policy](../../sbom-tool/concept/vulnerability-policy.md) | Maximum tolerated severity (the gate) and the vulnerabilities exempted by id. |
-## Other Relations
-| From | Name | To | Description |
-|---|---|---|---|
-| [Report](../../sbom-tool/concept/report.md) | evaluated under | [Policy](../../sbom-tool/concept/policy.md) |  |
 
 
 ## Navigation

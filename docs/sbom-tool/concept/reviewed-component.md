@@ -1,12 +1,17 @@
 
 # Reviewed component (Concept)
 ## Description
-Component whose ambiguous license a person already accepted. Never overrides a blacklisted license.
+Consolidated component that the license policy designates as manually reviewed: its ambiguous license was accepted by a person. Never overrides a blacklisted license.
 
 ## Superordinates
 | Concept | Description |
 |---|---|
-| [Component matcher](../../sbom-tool/concept/component-matcher.md) | Selects components in a policy by name, name and version, or purl. |
+| [Consolidated component](../../sbom-tool/concept/consolidated-component.md) | One entry per real-world package, merged from all source documents describing it (matched by purl, else CPE; optionally by name and version for unidentified components). Scalar fields take the first non-blank value; disagreements are kept as conflicts. |
+## Other Relations
+| From | Name | To | Description |
+|---|---|---|---|
+| [License policy](../../sbom-tool/concept/license-policy.md) | designates (via matchers) | [Reviewed component](../../sbom-tool/concept/reviewed-component.md) |  |
+| [Reviewed component](../../sbom-tool/concept/reviewed-component.md) | never overrides black | [License status](../../sbom-tool/concept/license-status.md) |  |
 
 
 ## Navigation

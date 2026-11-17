@@ -13,6 +13,7 @@ Supplier's assertion about whether a vulnerability actually affects a product (m
 |---|---|---|---|
 | [VEX statement](../../sbom-tool/concept/vex-statement.md) | addresses (by id or alias) | [Vulnerability](../../sbom-tool/concept/vulnerability.md) |  |
 | [VEX statement](../../sbom-tool/concept/vex-statement.md) | applies to (by purl or CPE) | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) |  |
+| [Vulnerability finding](../../sbom-tool/concept/vulnerability-finding.md) | may be exempted by | [VEX statement](../../sbom-tool/concept/vex-statement.md) |  |
 
 
 ## Navigation

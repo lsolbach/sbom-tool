@@ -6,10 +6,11 @@ A piece of software listed in an SBOM (application, library, framework, containe
 ## Features
 | Concept | Description |
 |---|---|
+| [Component id](../../sbom-tool/concept/component-id.md) | Id of a component within its own SBOM (SBOM id, SPDX id or bom-ref). Only meaningful inside that document; vulnerabilities reference components by it. |
 | [Copyright notice](../../sbom-tool/concept/copyright.md) | Copyright statement a component carries. Absence is reported as missing copyright. |
 | [External reference](../../sbom-tool/concept/external-reference.md) | Typed link from a component to outside material (website, VCS, issue tracker, advisory, distribution, documentation). |
 | [Hash](../../sbom-tool/concept/hash.md) | Checksum of a component's content, with its algorithm. |
-| [Identifier](../../sbom-tool/concept/identifier.md) | Handle that names a component: purl, CPE, SPDX id or bom-ref. Purl and CPE identify the real-world package across documents. |
+| [Identifier](../../sbom-tool/concept/identifier.md) | Global handle that names the real-world package behind a component: purl or CPE. Not to be confused with the document-scoped component id. |
 | [License assertion](../../sbom-tool/concept/license-assertion.md) | How a license was established for a component: declared by the supplier, concluded by analysis, or detected from files. |
 ## Feature of
 | Concept | Description |
@@ -21,6 +22,7 @@ A piece of software listed in an SBOM (application, library, framework, containe
 | [Vulnerability](../../sbom-tool/concept/vulnerability.md) | affects (within its SBOM) | [Component](../../sbom-tool/concept/component.md) |  |
 | [Relationship](../../sbom-tool/concept/dependency-relationship.md) | connects | [Component](../../sbom-tool/concept/component.md) |  |
 | [Component](../../sbom-tool/concept/component.md) | is of | [Component type](../../sbom-tool/concept/component-type.md) |  |
+| [Component](../../sbom-tool/concept/component.md) | manufactured by | [Manufacturer](../../sbom-tool/concept/manufacturer.md) |  |
 | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) | merges | [Component](../../sbom-tool/concept/component.md) |  |
 | [Component](../../sbom-tool/concept/component.md) | supplied by | [Supplier](../../sbom-tool/concept/supplier.md) |  |
 

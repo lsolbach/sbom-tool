@@ -6,11 +6,11 @@ Ecosystem-qualified package identifier (pkg:type/namespace/name@version). Strong
 ## Superordinates
 | Concept | Description |
 |---|---|
-| [Identifier](../../sbom-tool/concept/identifier.md) | Handle that names a component: purl, CPE, SPDX id or bom-ref. Purl and CPE identify the real-world package across documents. |
+| [Identifier](../../sbom-tool/concept/identifier.md) | Global handle that names the real-world package behind a component: purl or CPE. Not to be confused with the document-scoped component id. |
 ## Other Relations
 | From | Name | To | Description |
 |---|---|---|---|
-| [Vulnerability source](../../sbom-tool/concept/vulnerability-source.md) | queried with | [Package URL (purl)](../../sbom-tool/concept/purl.md) |  |
+| [Vulnerability database](../../sbom-tool/concept/vulnerability-database.md) | queried with | [Package URL (purl)](../../sbom-tool/concept/purl.md) |  |
 
 
 ## Navigation

@@ -7,6 +7,10 @@ Resolved copyright notices per component and components lacking one.
 | Concept | Description |
 |---|---|
 | [Report](../../sbom-tool/concept/report.md) | Derived, read-only result over the consolidated components, rendered as EDN, JSON or Markdown in a predictable order. |
+## Other Relations
+| From | Name | To | Description |
+|---|---|---|---|
+| [Copyright report](../../sbom-tool/concept/copyright-report.md) | reports | [Copyright notice](../../sbom-tool/concept/copyright.md) |  |
 
 
 ## Navigation

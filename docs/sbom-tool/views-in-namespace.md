@@ -16,6 +16,11 @@
 | Title | Description |
 |---|---|
 | [Container View for the SBOM Tool](container-view.md) | Shows the containers of the SBOM Tool and their interactions |
+## State Machine Views
+| Title | Description |
+|---|---|
+| [License Status Derivation](license-status-view.md) | Base status from the policy and the downgrade to reviewed |
+| [Vulnerability Status Derivation](vulnerability-status-view.md) | Precedence of VEX, policy exemption and severity gate, and exemption expiry |
 ## Glossary Views
 | Title | Description |
 |---|---|

@@ -1,7 +1,7 @@
 
 # Identifier (Concept)
 ## Description
-Handle that names a component: purl, CPE, SPDX id or bom-ref. Purl and CPE identify the real-world package across documents.
+Global handle that names the real-world package behind a component: purl or CPE. Not to be confused with the document-scoped component id.
 
 ## Subordinates
 | Concept | Description |

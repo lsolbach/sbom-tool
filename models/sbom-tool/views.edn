@@ -44,5 +44,21 @@
    :selection {:namespace "sbom-tool.concept"
                :el :concept}}
 
+  {:el :state-machine-view
+   :id :sbom-tool/vulnerability-status-view
+   :name "Vulnerability Status Derivation"
+   :title "Vulnerability Status Derivation"
+   :desc "Precedence of VEX, policy exemption and severity gate, and exemption expiry"
+   :selection {:namespace "sbom-tool.state.vulnerability-status"}
+   :include :relations}
+
+  {:el :state-machine-view
+   :id :sbom-tool/license-status-view
+   :name "License Status Derivation"
+   :title "License Status Derivation"
+   :desc "Base status from the policy and the downgrade to reviewed"
+   :selection {:namespace "sbom-tool.state.license-status"}
+   :include :relations}
+
   ;
   }

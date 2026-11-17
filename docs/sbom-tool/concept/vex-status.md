@@ -7,6 +7,10 @@ affected, under investigation, fixed or not affected. Where statements conflict 
 | Concept | Description |
 |---|---|
 | [VEX statement](../../sbom-tool/concept/vex-statement.md) | Supplier's assertion about whether a vulnerability actually affects a product (matched by purl or CPE), independent of any one SBOM. |
+## Other Relations
+| From | Name | To | Description |
+|---|---|---|---|
+| [VEX status](../../sbom-tool/concept/vex-status.md) | overrides policy outcome with (not affected, fixed) | [Vulnerability status](../../sbom-tool/concept/vulnerability-status.md) |  |
 
 
 ## Navigation

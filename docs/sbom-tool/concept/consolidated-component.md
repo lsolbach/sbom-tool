@@ -3,6 +3,11 @@
 ## Description
 One entry per real-world package, merged from all source documents describing it (matched by purl, else CPE; optionally by name and version for unidentified components). Scalar fields take the first non-blank value; disagreements are kept as conflicts.
 
+## Subordinates
+| Concept | Description |
+|---|---|
+| [Proprietary component](../../sbom-tool/concept/proprietary-component.md) | Consolidated component that the license policy designates as closed source; missing license data is expected, not a gap. |
+| [Reviewed component](../../sbom-tool/concept/reviewed-component.md) | Consolidated component that the license policy designates as manually reviewed: its ambiguous license was accepted by a person. Never overrides a blacklisted license. |
 ## Features
 | Concept | Description |
 |---|---|
@@ -11,10 +16,15 @@ One entry per real-world package, merged from all source documents describing it
 ## Other Relations
 | From | Name | To | Description |
 |---|---|---|---|
+| [Vulnerability](../../sbom-tool/concept/vulnerability.md) | affects (resolved via origins or purl) | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) |  |
 | [VEX statement](../../sbom-tool/concept/vex-statement.md) | applies to (by purl or CPE) | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) |  |
 | [Report](../../sbom-tool/concept/report.md) | covers | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) |  |
+| [Consolidated component](../../sbom-tool/concept/consolidated-component.md) | has (first non-blank) | [Copyright notice](../../sbom-tool/concept/copyright.md) |  |
+| [Consolidated component](../../sbom-tool/concept/consolidated-component.md) | has (merged) | [License assertion](../../sbom-tool/concept/license-assertion.md) |  |
 | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) | matched by | [Identifier](../../sbom-tool/concept/identifier.md) |  |
 | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) | merges | [Component](../../sbom-tool/concept/component.md) |  |
+| [Vulnerability finding](../../sbom-tool/concept/vulnerability-finding.md) | on | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) |  |
+| [Component matcher](../../sbom-tool/concept/component-matcher.md) | selects | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) |  |
 
 
 ## Navigation

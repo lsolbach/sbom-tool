@@ -1,5 +1,5 @@
 # Glossary of the SBOM Tool
-[C](#c) [E](#e) [H](#h) [I](#i) [L](#l) [O](#o) [P](#p) [R](#r) [S](#s) [V](#v) 
+[C](#c) [E](#e) [H](#h) [I](#i) [L](#l) [M](#m) [O](#o) [P](#p) [R](#r) [S](#s) [U](#u) [V](#v) 
 
 ## C
 
@@ -11,6 +11,9 @@ Standardized scoring vector (v2, v3.0/3.1) from which a base score and severity 
 
 ### [Component](../sbom-tool/concept/component.md) (Concept)
 A piece of software listed in an SBOM (application, library, framework, container, file, ...). Scoped to its source document: its id is only meaningful within that SBOM.
+
+### [Component id](../sbom-tool/concept/component-id.md) (Concept)
+Id of a component within its own SBOM (SBOM id, SPDX id or bom-ref). Only meaningful inside that document; vulnerabilities reference components by it.
 
 ### [Component matcher](../sbom-tool/concept/component-matcher.md) (Concept)
 Selects components in a policy by name, name and version, or purl.
@@ -46,12 +49,12 @@ Checksum of a component's content, with its algorithm.
 ## I
 
 ### [Identifier](../sbom-tool/concept/identifier.md) (Concept)
-Handle that names a component: purl, CPE, SPDX id or bom-ref. Purl and CPE identify the real-world package across documents.
+Global handle that names the real-world package behind a component: purl or CPE. Not to be confused with the document-scoped component id.
 
 ## L
 
 ### [License](../sbom-tool/concept/license.md) (Concept)
-License of a component, given by an SPDX id or a free-text name, optionally with text and URL. Compound expressions and LicenseRef ids are not resolved to the SPDX list.
+License of a component, given by an SPDX id or a free-text name, optionally with text and URL.
 
 ### [License assertion](../sbom-tool/concept/license-assertion.md) (Concept)
 How a license was established for a component: declared by the supplier, concluded by analysis, or detected from files.
@@ -63,7 +66,12 @@ Whitelist and blacklist of licenses per component type with a default, plus list
 Licenses in the SBOMs, licenses per component, multi-licensed and unidentified licenses, blacklisted usage.
 
 ### [License status](../sbom-tool/concept/license-status.md) (Concept)
-Policy classification of a license: white (whitelisted), black (blacklisted) or grey (neither, needs manual review).
+Classification of a component's license entry: white (whitelisted, wins over the blacklist), black (blacklisted), grey (neither, needs manual review), proprietary (no license, component declared proprietary), no license (none declared, not proprietary) or reviewed (grey or no license, resolved by a manual review). A review never changes white, black or proprietary.
+
+## M
+
+### [Manufacturer](../sbom-tool/concept/manufacturer.md) (Concept)
+Party that built a component, as stated in the SBOM. Can differ from its supplier.
 
 ## O
 
@@ -78,11 +86,14 @@ Ecosystem-qualified package identifier (pkg:type/namespace/name@version). Strong
 ### [Policy](../sbom-tool/concept/policy.md) (Concept)
 Configurable rules loaded from a policy file that drive classification and gating.
 
+### [Policy gate](../sbom-tool/concept/policy-gate.md) (Concept)
+Check that fails the run with a dedicated exit code when any policy violation exists, so a pipeline can block on non-compliant components.
+
 ### [Policy violation](../sbom-tool/concept/policy-violation.md) (Concept)
-A blacklisted license or a blocked vulnerability. Any violation makes the policy gate fail with a dedicated exit code.
+A blacklisted license or a blocked vulnerability finding.
 
 ### [Proprietary component](../sbom-tool/concept/proprietary-component.md) (Concept)
-Component declared closed source by the policy; missing license data is expected, not a gap.
+Consolidated component that the license policy designates as closed source; missing license data is expected, not a gap.
 
 ## R
 
@@ -92,8 +103,11 @@ Typed directed link between two components of one SBOM (depends on, contains, bu
 ### [Report](../sbom-tool/concept/report.md) (Concept)
 Derived, read-only result over the consolidated components, rendered as EDN, JSON or Markdown in a predictable order.
 
+### [Report format](../sbom-tool/concept/report-format.md) (Concept)
+Output format a report is rendered in: EDN, JSON or Markdown.
+
 ### [Reviewed component](../sbom-tool/concept/reviewed-component.md) (Concept)
-Component whose ambiguous license a person already accepted. Never overrides a blacklisted license.
+Consolidated component that the license policy designates as manually reviewed: its ambiguous license was accepted by a person. Never overrides a blacklisted license.
 
 ## S
 
@@ -113,7 +127,12 @@ Reference list of standard licenses used to resolve names and URLs of license id
 Ordered qualitative rating of a vulnerability: unknown < low < medium < high < critical.
 
 ### [Supplier](../sbom-tool/concept/supplier.md) (Concept)
-Party that provides or manufactures a component, as stated in the SBOM.
+Party that provides a component, as stated in the SBOM.
+
+## U
+
+### [Unresolved license](../sbom-tool/concept/unresolved-license.md) (Concept)
+License that cannot be resolved to a standard SPDX id: a free-text name, a compound expression or a custom LicenseRef id. Reported as an unidentified license, keeping its URL when it has one.
 
 ## V
 
@@ -127,7 +146,16 @@ Supplier's assertion about whether a vulnerability actually affects a product (m
 affected, under investigation, fixed or not affected. Where statements conflict the most conservative status wins. Not affected and fixed exempt a vulnerability from blocking.
 
 ### [Vulnerability](../sbom-tool/concept/vulnerability.md) (Concept)
-Known weakness identified by an id (CVE, GHSA, OSV, ...) with source, severity, description and the components of its SBOM it affects. Can be embedded in an SBOM or found by lookup.
+Known weakness identified by an id (CVE, GHSA, OSV, ...) with issuer, severity, description and the components of its SBOM it affects. Can be embedded in an SBOM or found by lookup. Carries no policy status itself: that belongs to a finding.
+
+### [Vulnerability database](../sbom-tool/concept/vulnerability-database.md) (Concept)
+External vulnerability database queried by purl on request: deps.dev, GitHub Advisory Database and OSV (implemented); NVD (proposed, see dev/plans/nvd-vulnerability-adapter.md).
+
+### [Vulnerability finding](../sbom-tool/concept/vulnerability-finding.md) (Concept)
+Occurrence of one vulnerability on one consolidated component, as listed in a vulnerability report. Carries the policy status and, when a VEX statement matches, the VEX entry.
+
+### [Vulnerability issuer](../sbom-tool/concept/vulnerability-issuer.md) (Concept)
+Party that published a vulnerability record (name and URL), as stated on the vulnerability. Distinct from the vulnerability database it may have been looked up in.
 
 ### [Vulnerability policy](../sbom-tool/concept/vulnerability-policy.md) (Concept)
 Maximum tolerated severity (the gate) and the vulnerabilities exempted by id.
@@ -135,11 +163,8 @@ Maximum tolerated severity (the gate) and the vulnerabilities exempted by id.
 ### [Vulnerability report](../sbom-tool/concept/vulnerability-report.md) (Concept)
 Vulnerabilities per component with severity, status and VEX entry, summaries and blocked vulnerabilities.
 
-### [Vulnerability source](../sbom-tool/concept/vulnerability-source.md) (Concept)
-External vulnerability database (deps.dev, GitHub Advisory Database, OSV, NVD) queried by purl on request.
-
 ### [Vulnerability status](../sbom-tool/concept/vulnerability-status.md) (Concept)
-Policy outcome for a vulnerability on a component: ok, blocked, accepted (exempted by policy) or exempted by a VEX statement (not affected, fixed).
+Outcome for a finding: ok, blocked, accepted (exempted by the vulnerability policy) or, when a VEX statement exempts it, not affected or fixed.
 
 
 

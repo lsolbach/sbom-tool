@@ -7,6 +7,12 @@ Licenses in the SBOMs, licenses per component, multi-licensed and unidentified l
 | Concept | Description |
 |---|---|
 | [Report](../../sbom-tool/concept/report.md) | Derived, read-only result over the consolidated components, rendered as EDN, JSON or Markdown in a predictable order. |
+## Other Relations
+| From | Name | To | Description |
+|---|---|---|---|
+| [License report](../../sbom-tool/concept/license-report.md) | evaluated under | [License policy](../../sbom-tool/concept/license-policy.md) |  |
+| [License report](../../sbom-tool/concept/license-report.md) | lists | [Policy violation](../../sbom-tool/concept/policy-violation.md) |  |
+| [License report](../../sbom-tool/concept/license-report.md) | reports | [License](../../sbom-tool/concept/license.md) |  |
 
 
 ## Navigation

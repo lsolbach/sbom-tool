@@ -1,0 +1,473 @@
+;;;;
+;;;; Status derivations of the SBOM Tool as state machines
+;;;;
+;;;; The code holds no mutable state. These machines show how a status is
+;;;; derived (a decision flow, read top-down) and, for the vulnerability
+;;;; status, the one time-dependent transition (exemption expiry).
+;;;; Each outcome has its own end state. The end states of an embedded state
+;;;; machine (a composite state) lead to the end state of the same outcome in
+;;;; the enclosing machine.
+;;;; Evidence: src/sbom_tool/domain/vulnerability.clj (vulnerability-status,
+;;;; vulnerability-entries), domain/vex.clj (exempted?), domain/license.clj
+;;;; (license-status, component-report, reviewed-status).
+;;;;
+#{;; --- Vulnerability status of a finding -------------------------------------
+
+  {:el :state-machine
+   :id :sbom-tool.state/vulnerability-status
+   :name "Vulnerability status"
+   :desc "How the status of a vulnerability finding is derived. Precedence: VEX exemption, then policy exemption, then severity gate."
+   :ct [{:el :start-state
+         :id :sbom-tool.state.vulnerability-status/start
+         :name "Finding evaluated"}
+
+        {:el :choice
+         :id :sbom-tool.state.vulnerability-status/vex-exempts
+         :name "VEX exempts?"
+         :condition "matching VEX statement has status not-affected or fixed"}
+
+        {:el :choice
+         :id :sbom-tool.state.vulnerability-status/exemption-active
+         :name "Exemption active?"
+         :condition "policy :ignored has the id and its expiry-date is not past"}
+
+        {:el :choice
+         :id :sbom-tool.state.vulnerability-status/severity-gate
+         :name "Severity gate"
+         :condition "max-severity set and severity at or above it"}
+
+        {:el :state
+         :id :sbom-tool.state.vulnerability-status/vex-exempt
+         :name "VEX exempt"
+         :desc "A VEX statement exempts the finding from blocking. Embedded state machine: the effective VEX status selects the outcome."
+         :ct [{:el :start-state
+               :id :sbom-tool.state.vulnerability-status/vex-exempt-start
+               :name "VEX exemption found"}
+
+              {:el :choice
+               :id :sbom-tool.state.vulnerability-status/vex-status
+               :name "VEX status?"
+               :condition "status of the effective VEX entry"}
+
+              {:el :state
+               :id :sbom-tool.state.vulnerability-status/not-affected
+               :name "not affected"
+               :desc "VEX: the product is not affected."}
+
+              {:el :state
+               :id :sbom-tool.state.vulnerability-status/fixed
+               :name "fixed"
+               :desc "VEX: fixed in this product."}
+
+              {:el :end-state
+               :id :sbom-tool.state.vulnerability-status/vex-exempt-end-not-affected
+               :name "not affected (VEX end)"}
+
+              {:el :end-state
+               :id :sbom-tool.state.vulnerability-status/vex-exempt-end-fixed
+               :name "fixed (VEX end)"}
+
+              {:el :transition
+               :id :sbom-tool.state.vulnerability-status/vex-exempt-start-to-vex-status
+               :from :sbom-tool.state.vulnerability-status/vex-exempt-start
+               :to :sbom-tool.state.vulnerability-status/vex-status}
+
+              {:el :transition
+               :id :sbom-tool.state.vulnerability-status/vex-status-to-not-affected
+               :from :sbom-tool.state.vulnerability-status/vex-status
+               :to :sbom-tool.state.vulnerability-status/not-affected
+               :name "VEX status not-affected"}
+
+              {:el :transition
+               :id :sbom-tool.state.vulnerability-status/vex-status-to-fixed
+               :from :sbom-tool.state.vulnerability-status/vex-status
+               :to :sbom-tool.state.vulnerability-status/fixed
+               :name "VEX status fixed"}
+
+              {:el :transition
+               :id :sbom-tool.state.vulnerability-status/not-affected-to-vex-exempt-end-not-affected
+               :from :sbom-tool.state.vulnerability-status/not-affected
+               :to :sbom-tool.state.vulnerability-status/vex-exempt-end-not-affected
+               :name "not affected"}
+
+              {:el :transition
+               :id :sbom-tool.state.vulnerability-status/fixed-to-vex-exempt-end-fixed
+               :from :sbom-tool.state.vulnerability-status/fixed
+               :to :sbom-tool.state.vulnerability-status/vex-exempt-end-fixed
+               :name "fixed"}]}
+
+        {:el :state
+         :id :sbom-tool.state.vulnerability-status/accepted
+         :name "accepted"
+         :desc "Exempted by the vulnerability policy. Lapses on its expiry date."}
+
+        {:el :state
+         :id :sbom-tool.state.vulnerability-status/blocked
+         :name "blocked"
+         :desc "Severity at or above max-severity. Fails the policy gate."}
+
+        {:el :state
+         :id :sbom-tool.state.vulnerability-status/ok
+         :name "ok"
+         :desc "No VEX exemption, no policy exemption, below max-severity."}
+
+        {:el :end-state
+         :id :sbom-tool.state.vulnerability-status/end-not-affected
+         :name "not affected (end)"}
+
+        {:el :end-state
+         :id :sbom-tool.state.vulnerability-status/end-fixed
+         :name "fixed (end)"}
+
+        {:el :end-state
+         :id :sbom-tool.state.vulnerability-status/end-accepted
+         :name "accepted (end)"}
+
+        {:el :end-state
+         :id :sbom-tool.state.vulnerability-status/end-blocked
+         :name "blocked (end)"}
+
+        {:el :end-state
+         :id :sbom-tool.state.vulnerability-status/end-ok
+         :name "ok (end)"}]}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/start-to-vex-exempts
+   :from :sbom-tool.state.vulnerability-status/start
+   :to :sbom-tool.state.vulnerability-status/vex-exempts}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/vex-exempts-to-vex-exempt
+   :from :sbom-tool.state.vulnerability-status/vex-exempts
+   :to :sbom-tool.state.vulnerability-status/vex-exempt-start
+   :name "VEX not-affected or fixed"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/vex-exempts-to-exemption-active
+   :from :sbom-tool.state.vulnerability-status/vex-exempts
+   :to :sbom-tool.state.vulnerability-status/exemption-active
+   :name "no VEX exemption (affected, under investigation, or no statement)"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/exemption-active-to-accepted
+   :from :sbom-tool.state.vulnerability-status/exemption-active
+   :to :sbom-tool.state.vulnerability-status/accepted
+   :name "policy exemption, not expired"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/exemption-active-to-severity-gate
+   :from :sbom-tool.state.vulnerability-status/exemption-active
+   :to :sbom-tool.state.vulnerability-status/severity-gate
+   :name "no exemption, or expired"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/severity-gate-to-blocked
+   :from :sbom-tool.state.vulnerability-status/severity-gate
+   :to :sbom-tool.state.vulnerability-status/blocked
+   :name "severity >= max-severity"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/severity-gate-to-ok
+   :from :sbom-tool.state.vulnerability-status/severity-gate
+   :to :sbom-tool.state.vulnerability-status/ok
+   :name "below max-severity, or no max-severity"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/accepted-to-severity-gate
+   :from :sbom-tool.state.vulnerability-status/accepted
+   :to :sbom-tool.state.vulnerability-status/severity-gate
+   :name "exemption expires (expiry-date passes)"}
+
+  ;; end states of the embedded VEX machine lead to the end states of the same outcome
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/vex-exempt-end-not-affected-to-end-not-affected
+   :from :sbom-tool.state.vulnerability-status/vex-exempt-end-not-affected
+   :to :sbom-tool.state.vulnerability-status/end-not-affected
+   :name "not affected"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/vex-exempt-end-fixed-to-end-fixed
+   :from :sbom-tool.state.vulnerability-status/vex-exempt-end-fixed
+   :to :sbom-tool.state.vulnerability-status/end-fixed
+   :name "fixed"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/accepted-to-end-accepted
+   :from :sbom-tool.state.vulnerability-status/accepted
+   :to :sbom-tool.state.vulnerability-status/end-accepted
+   :name "accepted"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/blocked-to-end-blocked
+   :from :sbom-tool.state.vulnerability-status/blocked
+   :to :sbom-tool.state.vulnerability-status/end-blocked
+   :name "blocked"}
+
+  {:el :transition
+   :id :sbom-tool.state.vulnerability-status/ok-to-end-ok
+   :from :sbom-tool.state.vulnerability-status/ok
+   :to :sbom-tool.state.vulnerability-status/end-ok
+   :name "ok"}
+
+  ;; --- License status of a license entry -------------------------------------
+
+  {:el :state-machine
+   :id :sbom-tool.state/license-status
+   :name "License status"
+   :desc "How the status of a component's license entry is derived. Base status from the policy, then a downgrade to reviewed for components in the reviewed set."
+   :ct [{:el :start-state
+         :id :sbom-tool.state.license-status/start
+         :name "License entry evaluated"}
+
+        {:el :choice
+         :id :sbom-tool.state.license-status/has-license
+         :name "Component has a license?"
+         :condition "component declares at least one license"}
+
+        {:el :state
+         :id :sbom-tool.state.license-status/licensed
+         :name "licensed"
+         :desc "The component declares licenses. Embedded state machine: each license entry is classified by the policy lists."
+         :ct [{:el :start-state
+               :id :sbom-tool.state.license-status/licensed-start
+               :name "License entry evaluated"}
+
+              {:el :choice
+               :id :sbom-tool.state.license-status/whitelisted
+               :name "Whitelisted?"
+               :condition "identifier in the whitelist of the usage-specific policy"}
+
+              {:el :choice
+               :id :sbom-tool.state.license-status/blacklisted
+               :name "Blacklisted?"
+               :condition "identifier in the blacklist of the usage-specific policy"}
+
+              {:el :state
+               :id :sbom-tool.state.license-status/white
+               :name "white"
+               :desc "Whitelisted. Decided: a review never changes it."}
+
+              {:el :state
+               :id :sbom-tool.state.license-status/black
+               :name "black"
+               :desc "Blacklisted. Decided: a review never changes it. Fails the policy gate."}
+
+              {:el :state
+               :id :sbom-tool.state.license-status/grey
+               :name "grey"
+               :desc "Neither whitelisted nor blacklisted, or no identifier. Needs manual review."}
+
+              {:el :end-state
+               :id :sbom-tool.state.license-status/licensed-end-white
+               :name "white (licensed end)"}
+
+              {:el :end-state
+               :id :sbom-tool.state.license-status/licensed-end-black
+               :name "black (licensed end)"}
+
+              {:el :end-state
+               :id :sbom-tool.state.license-status/licensed-end-grey
+               :name "grey (licensed end)"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/licensed-start-to-whitelisted
+               :from :sbom-tool.state.license-status/licensed-start
+               :to :sbom-tool.state.license-status/whitelisted}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/whitelisted-to-white
+               :from :sbom-tool.state.license-status/whitelisted
+               :to :sbom-tool.state.license-status/white
+               :name "whitelisted (wins over blacklist)"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/whitelisted-to-blacklisted
+               :from :sbom-tool.state.license-status/whitelisted
+               :to :sbom-tool.state.license-status/blacklisted
+               :name "not whitelisted"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/blacklisted-to-black
+               :from :sbom-tool.state.license-status/blacklisted
+               :to :sbom-tool.state.license-status/black
+               :name "blacklisted"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/blacklisted-to-grey
+               :from :sbom-tool.state.license-status/blacklisted
+               :to :sbom-tool.state.license-status/grey
+               :name "on neither list, or no identifier"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/white-to-licensed-end-white
+               :from :sbom-tool.state.license-status/white
+               :to :sbom-tool.state.license-status/licensed-end-white
+               :name "white"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/black-to-licensed-end-black
+               :from :sbom-tool.state.license-status/black
+               :to :sbom-tool.state.license-status/licensed-end-black
+               :name "black"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/grey-to-licensed-end-grey
+               :from :sbom-tool.state.license-status/grey
+               :to :sbom-tool.state.license-status/licensed-end-grey
+               :name "grey"}]}
+
+        {:el :state
+         :id :sbom-tool.state.license-status/unlicensed
+         :name "unlicensed"
+         :desc "The component declares no license. Embedded state machine: one synthetic entry is classified by the proprietary set."
+         :ct [{:el :start-state
+               :id :sbom-tool.state.license-status/unlicensed-start
+               :name "Synthetic entry created"}
+
+              {:el :choice
+               :id :sbom-tool.state.license-status/is-proprietary
+               :name "Proprietary?"
+               :condition "component matches the proprietary set of the policy"}
+
+              {:el :state
+               :id :sbom-tool.state.license-status/proprietary
+               :name "proprietary"
+               :desc "No license, but the component is declared proprietary. Explained: a review never changes it."}
+
+              {:el :state
+               :id :sbom-tool.state.license-status/no-license
+               :name "no license"
+               :desc "No license declared and not proprietary. Needs attention."}
+
+              {:el :end-state
+               :id :sbom-tool.state.license-status/unlicensed-end-proprietary
+               :name "proprietary (unlicensed end)"}
+
+              {:el :end-state
+               :id :sbom-tool.state.license-status/unlicensed-end-no-license
+               :name "no license (unlicensed end)"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/unlicensed-start-to-is-proprietary
+               :from :sbom-tool.state.license-status/unlicensed-start
+               :to :sbom-tool.state.license-status/is-proprietary}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/is-proprietary-to-proprietary
+               :from :sbom-tool.state.license-status/is-proprietary
+               :to :sbom-tool.state.license-status/proprietary
+               :name "component is proprietary"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/is-proprietary-to-no-license
+               :from :sbom-tool.state.license-status/is-proprietary
+               :to :sbom-tool.state.license-status/no-license
+               :name "component is not proprietary"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/proprietary-to-unlicensed-end-proprietary
+               :from :sbom-tool.state.license-status/proprietary
+               :to :sbom-tool.state.license-status/unlicensed-end-proprietary
+               :name "proprietary"}
+
+              {:el :transition
+               :id :sbom-tool.state.license-status/no-license-to-unlicensed-end-no-license
+               :from :sbom-tool.state.license-status/no-license
+               :to :sbom-tool.state.license-status/unlicensed-end-no-license
+               :name "no license"}]}
+
+        {:el :state
+         :id :sbom-tool.state.license-status/reviewed
+         :name "reviewed"
+         :desc "Grey or no-license, resolved by a manual review of the component."}
+
+        {:el :end-state
+         :id :sbom-tool.state.license-status/end-white
+         :name "white (end)"}
+
+        {:el :end-state
+         :id :sbom-tool.state.license-status/end-black
+         :name "black (end)"}
+
+        {:el :end-state
+         :id :sbom-tool.state.license-status/end-grey
+         :name "grey (end)"}
+
+        {:el :end-state
+         :id :sbom-tool.state.license-status/end-proprietary
+         :name "proprietary (end)"}
+
+        {:el :end-state
+         :id :sbom-tool.state.license-status/end-no-license
+         :name "no license (end)"}
+
+        {:el :end-state
+         :id :sbom-tool.state.license-status/end-reviewed
+         :name "reviewed (end)"}]}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/start-to-has-license
+   :from :sbom-tool.state.license-status/start
+   :to :sbom-tool.state.license-status/has-license}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/has-license-to-licensed-start
+   :from :sbom-tool.state.license-status/has-license
+   :to :sbom-tool.state.license-status/licensed-start
+   :name "has licenses (each entry evaluated)"}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/has-license-to-unlicensed-start
+   :from :sbom-tool.state.license-status/has-license
+   :to :sbom-tool.state.license-status/unlicensed-start
+   :name "no licenses (one synthetic entry)"}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/grey-to-reviewed
+   :from :sbom-tool.state.license-status/grey
+   :to :sbom-tool.state.license-status/reviewed
+   :name "component in reviewed set"}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/no-license-to-reviewed
+   :from :sbom-tool.state.license-status/no-license
+   :to :sbom-tool.state.license-status/reviewed
+   :name "component in reviewed set"}
+
+  ;; end states of the embedded machines lead to the end states of the same outcome
+  {:el :transition
+   :id :sbom-tool.state.license-status/licensed-end-white-to-end-white
+   :from :sbom-tool.state.license-status/licensed-end-white
+   :to :sbom-tool.state.license-status/end-white
+   :name "white"}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/licensed-end-black-to-end-black
+   :from :sbom-tool.state.license-status/licensed-end-black
+   :to :sbom-tool.state.license-status/end-black
+   :name "black"}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/licensed-end-grey-to-end-grey
+   :from :sbom-tool.state.license-status/licensed-end-grey
+   :to :sbom-tool.state.license-status/end-grey
+   :name "grey"}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/unlicensed-end-proprietary-to-end-proprietary
+   :from :sbom-tool.state.license-status/unlicensed-end-proprietary
+   :to :sbom-tool.state.license-status/end-proprietary
+   :name "proprietary"}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/unlicensed-end-no-license-to-end-no-license
+   :from :sbom-tool.state.license-status/unlicensed-end-no-license
+   :to :sbom-tool.state.license-status/end-no-license
+   :name "no license"}
+
+  {:el :transition
+   :id :sbom-tool.state.license-status/reviewed-to-end-reviewed
+   :from :sbom-tool.state.license-status/reviewed
+   :to :sbom-tool.state.license-status/end-reviewed
+   :name "reviewed"}
+  }

@@ -1,7 +1,7 @@
 
 # Supplier (Concept)
 ## Description
-Party that provides or manufactures a component, as stated in the SBOM.
+Party that provides a component, as stated in the SBOM.
 
 ## Other Relations
 | From | Name | To | Description |

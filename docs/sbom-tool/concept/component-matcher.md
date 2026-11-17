@@ -3,15 +3,14 @@
 ## Description
 Selects components in a policy by name, name and version, or purl.
 
-## Subordinates
-| Concept | Description |
-|---|---|
-| [Proprietary component](../../sbom-tool/concept/proprietary-component.md) | Component declared closed source by the policy; missing license data is expected, not a gap. |
-| [Reviewed component](../../sbom-tool/concept/reviewed-component.md) | Component whose ambiguous license a person already accepted. Never overrides a blacklisted license. |
 ## Feature of
 | Concept | Description |
 |---|---|
 | [License policy](../../sbom-tool/concept/license-policy.md) | Whitelist and blacklist of licenses per component type with a default, plus lists of proprietary and reviewed components. |
+## Other Relations
+| From | Name | To | Description |
+|---|---|---|---|
+| [Component matcher](../../sbom-tool/concept/component-matcher.md) | selects | [Consolidated component](../../sbom-tool/concept/consolidated-component.md) |  |
 
 
 ## Navigation

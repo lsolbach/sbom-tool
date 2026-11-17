@@ -9,7 +9,7 @@ Software Bill of Materials: a document inventorying the components of a piece of
 | [Component](../../sbom-tool/concept/component.md) | A piece of software listed in an SBOM (application, library, framework, container, file, ...). Scoped to its source document: its id is only meaningful within that SBOM. |
 | [Relationship](../../sbom-tool/concept/dependency-relationship.md) | Typed directed link between two components of one SBOM (depends on, contains, build tool, dev/optional dependency, ...). |
 | [SBOM metadata](../../sbom-tool/concept/sbom-metadata.md) | Document id, source format and version, creation time and creator of an SBOM. |
-| [Vulnerability](../../sbom-tool/concept/vulnerability.md) | Known weakness identified by an id (CVE, GHSA, OSV, ...) with source, severity, description and the components of its SBOM it affects. Can be embedded in an SBOM or found by lookup. |
+| [Vulnerability](../../sbom-tool/concept/vulnerability.md) | Known weakness identified by an id (CVE, GHSA, OSV, ...) with issuer, severity, description and the components of its SBOM it affects. Can be embedded in an SBOM or found by lookup. Carries no policy status itself: that belongs to a finding. |
 ## Other Relations
 | From | Name | To | Description |
 |---|---|---|---|

@@ -1,12 +1,16 @@
 
 # Policy violation (Concept)
 ## Description
-A blacklisted license or a blocked vulnerability. Any violation makes the policy gate fail with a dedicated exit code.
+A blacklisted license or a blocked vulnerability finding.
 
 ## Other Relations
 | From | Name | To | Description |
 |---|---|---|---|
-| [Report](../../sbom-tool/concept/report.md) | lists | [Policy violation](../../sbom-tool/concept/policy-violation.md) |  |
+| [Policy violation](../../sbom-tool/concept/policy-violation.md) | caused by a finding with status blocked | [Vulnerability finding](../../sbom-tool/concept/vulnerability-finding.md) |  |
+| [Policy violation](../../sbom-tool/concept/policy-violation.md) | caused by a license with status black | [License status](../../sbom-tool/concept/license-status.md) |  |
+| [Policy gate](../../sbom-tool/concept/policy-gate.md) | fails on any | [Policy violation](../../sbom-tool/concept/policy-violation.md) |  |
+| [License report](../../sbom-tool/concept/license-report.md) | lists | [Policy violation](../../sbom-tool/concept/policy-violation.md) |  |
+| [Vulnerability report](../../sbom-tool/concept/vulnerability-report.md) | lists | [Policy violation](../../sbom-tool/concept/policy-violation.md) |  |
 
 
 ## Navigation

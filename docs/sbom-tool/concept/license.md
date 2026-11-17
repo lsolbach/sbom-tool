@@ -1,13 +1,18 @@
 
 # License (Concept)
 ## Description
-License of a component, given by an SPDX id or a free-text name, optionally with text and URL. Compound expressions and LicenseRef ids are not resolved to the SPDX list.
+License of a component, given by an SPDX id or a free-text name, optionally with text and URL.
 
+## Subordinates
+| Concept | Description |
+|---|---|
+| [Unresolved license](../../sbom-tool/concept/unresolved-license.md) | License that cannot be resolved to a standard SPDX id: a free-text name, a compound expression or a custom LicenseRef id. Reported as an unidentified license, keeping its URL when it has one. |
 ## Other Relations
 | From | Name | To | Description |
 |---|---|---|---|
-| [License](../../sbom-tool/concept/license.md) | classified as, under a license policy | [License status](../../sbom-tool/concept/license-status.md) |  |
+| [License policy](../../sbom-tool/concept/license-policy.md) | lists (whitelist, blacklist) | [License](../../sbom-tool/concept/license.md) |  |
 | [License assertion](../../sbom-tool/concept/license-assertion.md) | names | [License](../../sbom-tool/concept/license.md) |  |
+| [License report](../../sbom-tool/concept/license-report.md) | reports | [License](../../sbom-tool/concept/license.md) |  |
 | [License](../../sbom-tool/concept/license.md) | resolved by | [SPDX license list](../../sbom-tool/concept/spdx-license-list.md) |  |
 
 

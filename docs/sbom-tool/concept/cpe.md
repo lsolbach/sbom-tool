@@ -6,7 +6,7 @@ Common Platform Enumeration name. Fallback identity when a component has no purl
 ## Superordinates
 | Concept | Description |
 |---|---|
-| [Identifier](../../sbom-tool/concept/identifier.md) | Handle that names a component: purl, CPE, SPDX id or bom-ref. Purl and CPE identify the real-world package across documents. |
+| [Identifier](../../sbom-tool/concept/identifier.md) | Global handle that names the real-world package behind a component: purl or CPE. Not to be confused with the document-scoped component id. |
 
 
 ## Navigation

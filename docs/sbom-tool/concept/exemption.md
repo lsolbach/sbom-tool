@@ -11,6 +11,7 @@ Policy entry accepting a specific vulnerability, with optional justification and
 | From | Name | To | Description |
 |---|---|---|---|
 | [Exemption](../../sbom-tool/concept/exemption.md) | accepts | [Vulnerability](../../sbom-tool/concept/vulnerability.md) |  |
+| [Exemption](../../sbom-tool/concept/exemption.md) | yields accepted | [Vulnerability status](../../sbom-tool/concept/vulnerability-status.md) |  |
 
 
 ## Navigation

@@ -1,13 +1,14 @@
 
 # License status (Concept)
 ## Description
-Policy classification of a license: white (whitelisted), black (blacklisted) or grey (neither, needs manual review).
+Classification of a component's license entry: white (whitelisted, wins over the blacklist), black (blacklisted), grey (neither, needs manual review), proprietary (no license, component declared proprietary), no license (none declared, not proprietary) or reviewed (grey or no license, resolved by a manual review). A review never changes white, black or proprietary.
 
 ## Other Relations
 | From | Name | To | Description |
 |---|---|---|---|
 | [License policy](../../sbom-tool/concept/license-policy.md) | assigns | [License status](../../sbom-tool/concept/license-status.md) |  |
-| [License](../../sbom-tool/concept/license.md) | classified as, under a license policy | [License status](../../sbom-tool/concept/license-status.md) |  |
+| [Policy violation](../../sbom-tool/concept/policy-violation.md) | caused by a license with status black | [License status](../../sbom-tool/concept/license-status.md) |  |
+| [Reviewed component](../../sbom-tool/concept/reviewed-component.md) | never overrides black | [License status](../../sbom-tool/concept/license-status.md) |  |
 
 
 ## Navigation

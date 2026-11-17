@@ -10,6 +10,7 @@ Pair of a source SBOM and the component id within it that contributed to a conso
 ## Other Relations
 | From | Name | To | Description |
 |---|---|---|---|
+| [Origin](../../sbom-tool/concept/origin.md) | names the component by | [Component id](../../sbom-tool/concept/component-id.md) |  |
 | [Origin](../../sbom-tool/concept/origin.md) | refers to | [SBOM](../../sbom-tool/concept/sbom.md) |  |
 
 
