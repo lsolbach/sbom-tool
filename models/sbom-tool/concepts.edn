@@ -1,0 +1,564 @@
+;;;;
+;;;; Conceptual (domain) model of the SBOM Tool
+;;;;
+;;;; Describes the ubiquitous language of the problem domain, not the code.
+;;;; Evidence: src/sbom_tool/domain/*.clj and src/sbom_tool/application/repository.clj.
+;;;;
+#{;
+
+  ;; SBOM and its content 
+  {:el :concept
+   :id :sbom-tool.concept/sbom
+   :name "SBOM"
+   :desc "Software Bill of Materials: a document inventorying the components of a piece of software, their relationships and optionally known vulnerabilities. Always held in the canonical SBOM model, whatever its source format."}
+
+  {:el :concept
+   :id :sbom-tool.concept/sbom-format
+   :name "SBOM format"
+   :desc "Serialization standard and version an SBOM was read from (CycloneDX 1.6, SPDX 2.2/2.3). Known only to the adapters; the canonical model records it as metadata."}
+
+  {:el :concept
+   :id :sbom-tool.concept/sbom-metadata
+   :name "SBOM metadata"
+   :desc "Document id, source format and version, creation time and creator of an SBOM."}
+
+  {:el :concept
+   :id :sbom-tool.concept/component
+   :name "Component"
+   :desc "A piece of software listed in an SBOM (application, library, framework, container, file, ...). Scoped to its source document: its id is only meaningful within that SBOM."}
+
+  {:el :concept
+   :id :sbom-tool.concept/component-type
+   :name "Component type"
+   :desc "Kind of a component (application, framework, library, container, operating system, device, file, firmware, other). Selects the license policy that applies; `other` means unknown."}
+
+  {:el :concept
+   :id :sbom-tool.concept/identifier
+   :name "Identifier"
+   :desc "Handle that names a component: purl, CPE, SPDX id or bom-ref. Purl and CPE identify the real-world package across documents."}
+
+  {:el :concept
+   :id :sbom-tool.concept/purl
+   :name "Package URL (purl)"
+   :desc "Ecosystem-qualified package identifier (pkg:type/namespace/name@version). Strongest identity signal and the key of external vulnerability lookups."}
+
+  {:el :concept
+   :id :sbom-tool.concept/cpe
+   :name "CPE"
+   :desc "Common Platform Enumeration name. Fallback identity when a component has no purl."}
+
+  {:el :concept
+   :id :sbom-tool.concept/hash
+   :name "Hash"
+   :desc "Checksum of a component's content, with its algorithm."}
+
+  {:el :concept
+   :id :sbom-tool.concept/external-reference
+   :name "External reference"
+   :desc "Typed link from a component to outside material (website, VCS, issue tracker, advisory, distribution, documentation)."}
+
+  {:el :concept
+   :id :sbom-tool.concept/dependency-relationship
+   :name "Relationship"
+   :desc "Typed directed link between two components of one SBOM (depends on, contains, build tool, dev/optional dependency, ...)."}
+
+  {:el :concept
+   :id :sbom-tool.concept/supplier
+   :name "Supplier"
+   :desc "Party that provides or manufactures a component, as stated in the SBOM."}
+
+  {:el :concept
+   :id :sbom-tool.concept/copyright
+   :name "Copyright notice"
+   :desc "Copyright statement a component carries. Absence is reported as missing copyright."}
+
+  ;; Consolidation 
+
+  {:el :concept
+   :id :sbom-tool.concept/consolidated-component
+   :name "Consolidated component"
+   :desc "One entry per real-world package, merged from all source documents describing it (matched by purl, else CPE; optionally by name and version for unidentified components). Scalar fields take the first non-blank value; disagreements are kept as conflicts."}
+
+  {:el :concept
+   :id :sbom-tool.concept/origin
+   :name "Origin"
+   :desc "Pair of a source SBOM and the component id within it that contributed to a consolidated component. Needed to resolve document-scoped vulnerability references."}
+
+  {:el :concept
+   :id :sbom-tool.concept/conflict
+   :name "Conflict"
+   :desc "A scalar field on which the source documents of a consolidated component disagree; the dropped alternatives are reported, not lost."}
+
+  ;; Licenses
+
+  {:el :concept
+   :id :sbom-tool.concept/license
+   :name "License"
+   :desc "License of a component, given by an SPDX id or a free-text name, optionally with text and URL. Compound expressions and LicenseRef ids are not resolved to the SPDX list."}
+
+  {:el :concept
+   :id :sbom-tool.concept/license-assertion
+   :name "License assertion"
+   :desc "How a license was established for a component: declared by the supplier, concluded by analysis, or detected from files."}
+
+  {:el :concept
+   :id :sbom-tool.concept/spdx-license-list
+   :name "SPDX license list"
+   :desc "Reference list of standard licenses used to resolve names and URLs of license ids."}
+
+  {:el :concept
+   :id :sbom-tool.concept/license-status
+   :name "License status"
+   :desc "Policy classification of a license: white (whitelisted), black (blacklisted) or grey (neither, needs manual review)."}
+
+  ;; Vulnerabilities
+
+  {:el :concept
+   :id :sbom-tool.concept/vulnerability
+   :name "Vulnerability"
+   :desc "Known weakness identified by an id (CVE, GHSA, OSV, ...) with source, severity, description and the components of its SBOM it affects. Can be embedded in an SBOM or found by lookup."}
+
+  {:el :concept
+   :id :sbom-tool.concept/severity
+   :name "Severity"
+   :desc "Ordered qualitative rating of a vulnerability: unknown < low < medium < high < critical."}
+
+  {:el :concept
+   :id :sbom-tool.concept/cvss
+   :name "CVSS vector"
+   :desc "Standardized scoring vector (v2, v3.0/3.1) from which a base score and severity are derived. Only Base metrics count."}
+
+  {:el :concept
+   :id :sbom-tool.concept/vulnerability-source
+   :name "Vulnerability source"
+   :desc "External vulnerability database (deps.dev, GitHub Advisory Database, OSV, NVD) queried by purl on request."}
+
+  {:el :concept
+   :id :sbom-tool.concept/vulnerability-status
+   :name "Vulnerability status"
+   :desc "Policy outcome for a vulnerability on a component: ok, blocked, accepted (exempted by policy) or exempted by a VEX statement (not affected, fixed)."}
+
+  ;; VEX
+
+  {:el :concept
+   :id :sbom-tool.concept/vex-statement
+   :name "VEX statement"
+   :desc "Supplier's assertion about whether a vulnerability actually affects a product (matched by purl or CPE), independent of any one SBOM."}
+
+  {:el :concept
+   :id :sbom-tool.concept/vex-status
+   :name "VEX status"
+   :desc "affected, under investigation, fixed or not affected. Where statements conflict the most conservative status wins. Not affected and fixed exempt a vulnerability from blocking."}
+
+  {:el :concept
+   :id :sbom-tool.concept/vex-justification
+   :name "VEX justification"
+   :desc "Reason a vulnerability is not affected (component not present, code not present or not executed, not adversary-controllable, inline mitigations)."}
+
+  ;; Policy
+
+  {:el :concept
+   :id :sbom-tool.concept/policy
+   :name "Policy"
+   :desc "Configurable rules loaded from a policy file that drive classification and gating."}
+
+  {:el :concept
+   :id :sbom-tool.concept/license-policy
+   :name "License policy"
+   :desc "Whitelist and blacklist of licenses per component type with a default, plus lists of proprietary and reviewed components."}
+
+  {:el :concept
+   :id :sbom-tool.concept/vulnerability-policy
+   :name "Vulnerability policy"
+   :desc "Maximum tolerated severity (the gate) and the vulnerabilities exempted by id."}
+
+  {:el :concept
+   :id :sbom-tool.concept/exemption
+   :name "Exemption"
+   :desc "Policy entry accepting a specific vulnerability, with optional justification and expiry date. An expired exemption no longer applies."}
+
+  {:el :concept
+   :id :sbom-tool.concept/component-matcher
+   :name "Component matcher"
+   :desc "Selects components in a policy by name, name and version, or purl."}
+
+  {:el :concept
+   :id :sbom-tool.concept/proprietary-component
+   :name "Proprietary component"
+   :desc "Component declared closed source by the policy; missing license data is expected, not a gap."}
+
+  {:el :concept
+   :id :sbom-tool.concept/reviewed-component
+   :name "Reviewed component"
+   :desc "Component whose ambiguous license a person already accepted. Never overrides a blacklisted license."}
+
+  ;; Reporting
+
+  {:el :concept
+   :id :sbom-tool.concept/report
+   :name "Report"
+   :desc "Derived, read-only result over the consolidated components, rendered as EDN, JSON or Markdown in a predictable order."}
+
+  {:el :concept
+   :id :sbom-tool.concept/license-report
+   :name "License report"
+   :desc "Licenses in the SBOMs, licenses per component, multi-licensed and unidentified licenses, blacklisted usage."}
+
+  {:el :concept
+   :id :sbom-tool.concept/copyright-report
+   :name "Copyright report"
+   :desc "Resolved copyright notices per component and components lacking one."}
+
+  {:el :concept
+   :id :sbom-tool.concept/vulnerability-report
+   :name "Vulnerability report"
+   :desc "Vulnerabilities per component with severity, status and VEX entry, summaries and blocked vulnerabilities."}
+
+  {:el :concept
+   :id :sbom-tool.concept/policy-violation
+   :name "Policy violation"
+   :desc "A blacklisted license or a blocked vulnerability. Any violation makes the policy gate fail with a dedicated exit code."}
+
+  ;; Relations: composition and association
+
+  {:el :has
+   :id :sbom-tool.concept/sbom-has-metadata
+   :from :sbom-tool.concept/sbom
+   :to :sbom-tool.concept/sbom-metadata
+   :name "has"
+   :from-card "1" :to-card "0..1"}
+
+  {:el :rel
+   :id :sbom-tool.concept/sbom-metadata-states-format
+   :from :sbom-tool.concept/sbom-metadata
+   :to :sbom-tool.concept/sbom-format
+   :name "states"
+   :from-card "*" :to-card "0..1"}
+
+  {:el :has
+   :id :sbom-tool.concept/sbom-has-component
+   :from :sbom-tool.concept/sbom
+   :to :sbom-tool.concept/component
+   :from-card "1" :to-card "*"}
+
+  {:el :has
+   :id :sbom-tool.concept/sbom-has-relationship
+   :from :sbom-tool.concept/sbom
+   :to :sbom-tool.concept/dependency-relationship
+   :name "has"
+   :from-card "1" :to-card "*"}
+
+  {:el :has
+   :id :sbom-tool.concept/sbom-has-vulnerability
+   :from :sbom-tool.concept/sbom
+   :to :sbom-tool.concept/vulnerability
+   :name "has"
+   :from-card "1" :to-card "*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/relationship-connects-component
+   :from :sbom-tool.concept/dependency-relationship
+   :to :sbom-tool.concept/component
+   :name "connects"
+   :from-card "*" :to-card "2"}
+
+  {:el :rel
+   :id :sbom-tool.concept/component-has-type
+   :from :sbom-tool.concept/component
+   :to :sbom-tool.concept/component-type
+   :name "is of"
+   :from-card "*" :to-card "0..1"}
+
+  {:el :has
+   :id :sbom-tool.concept/component-has-identifier
+   :from :sbom-tool.concept/component
+   :to :sbom-tool.concept/identifier
+   :name "has"
+   :from-card "1" :to-card "*"}
+
+  {:el :is-a
+   :id :sbom-tool.concept/purl-is-identifier
+   :from :sbom-tool.concept/purl
+   :name "is a"
+   :to :sbom-tool.concept/identifier}
+
+  {:el :is-a
+   :id :sbom-tool.concept/cpe-is-identifier
+   :from :sbom-tool.concept/cpe
+   :to :sbom-tool.concept/identifier
+   :name "is a"}
+
+  {:el :has
+   :id :sbom-tool.concept/component-has-hash
+   :from :sbom-tool.concept/component
+   :to :sbom-tool.concept/hash
+   :from-card "1" :to-card "*"}
+
+  {:el :has
+   :id :sbom-tool.concept/component-has-external-reference
+   :from :sbom-tool.concept/component
+   :to :sbom-tool.concept/external-reference
+   :name "has"
+   :from-card "1" :to-card "*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/component-supplied-by
+   :from :sbom-tool.concept/component
+   :to :sbom-tool.concept/supplier
+   :name "supplied by"
+   :from-card "*" :to-card "0..1"}
+
+  {:el :has
+   :id :sbom-tool.concept/component-has-copyright
+   :from :sbom-tool.concept/component
+   :to :sbom-tool.concept/copyright
+   :name "has"
+   :from-card "1" :to-card "0..1"}
+
+  {:el :has
+   :id :sbom-tool.concept/component-has-license-assertion
+   :from :sbom-tool.concept/component
+   :to :sbom-tool.concept/license-assertion
+   :name "has"
+   :from-card "1" :to-card "*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/license-assertion-names-license
+   :from :sbom-tool.concept/license-assertion
+   :to :sbom-tool.concept/license
+   :name "names"
+   :from-card "*" :to-card "1"}
+
+  ;; --- Relations: consolidation ----------------------------------------------
+
+  {:el :rel
+   :id :sbom-tool.concept/consolidated-component-merges-component
+   :from :sbom-tool.concept/consolidated-component
+   :to :sbom-tool.concept/component
+   :name "merges"
+   :from-card "1" :to-card "1..*"}
+
+  {:el :has
+   :id :sbom-tool.concept/consolidated-component-has-origin
+   :from :sbom-tool.concept/consolidated-component
+   :to :sbom-tool.concept/origin
+   :name "has"
+   :from-card "1" :to-card "1..*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/origin-refers-to-sbom
+   :from :sbom-tool.concept/origin
+   :to :sbom-tool.concept/sbom
+   :name "refers to"
+   :from-card "*" :to-card "1"}
+
+  {:el :has
+   :id :sbom-tool.concept/consolidated-component-has-conflict
+   :from :sbom-tool.concept/consolidated-component
+   :to :sbom-tool.concept/conflict
+   :name "has"
+   :from-card "1" :to-card "*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/consolidated-component-identified-by
+   :from :sbom-tool.concept/consolidated-component
+   :to :sbom-tool.concept/identifier
+   :name "matched by"
+   :from-card "*" :to-card "0..2"}
+
+  ;; --- Relations: licenses ---------------------------------------------------
+
+  {:el :rel
+   :id :sbom-tool.concept/license-resolved-by-spdx-list
+   :from :sbom-tool.concept/license
+   :to :sbom-tool.concept/spdx-license-list
+   :name "resolved by"
+   :from-card "*" :to-card "0..1"}
+
+  {:el :rel
+   :id :sbom-tool.concept/license-has-status
+   :from :sbom-tool.concept/license
+   :to :sbom-tool.concept/license-status
+   :name "classified as, under a license policy"
+   :from-card "*" :to-card "1"}
+
+  ;; --- Relations: vulnerabilities and VEX ------------------------------------
+
+  {:el :rel
+   :id :sbom-tool.concept/vulnerability-affects-component
+   :from :sbom-tool.concept/vulnerability
+   :to :sbom-tool.concept/component
+   :name "affects (within its SBOM)"
+   :from-card "*" :to-card "*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/vulnerability-has-severity
+   :from :sbom-tool.concept/vulnerability
+   :to :sbom-tool.concept/severity
+   :name "is rated"
+   :from-card "*" :to-card "1"}
+
+  {:el :rel
+   :id :sbom-tool.concept/cvss-yields-severity
+   :from :sbom-tool.concept/cvss
+   :to :sbom-tool.concept/severity
+   :name "yields"
+   :from-card "*" :to-card "1"}
+
+  {:el :rel
+   :id :sbom-tool.concept/vulnerability-source-reports-vulnerability
+   :from :sbom-tool.concept/vulnerability-source
+   :to :sbom-tool.concept/vulnerability
+   :name "reports, looked up by purl"
+   :from-card "1" :to-card "*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/vulnerability-source-keyed-by-purl
+   :from :sbom-tool.concept/vulnerability-source
+   :to :sbom-tool.concept/purl
+   :name "queried with"
+   :from-card "*" :to-card "*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/vex-statement-addresses-vulnerability
+   :from :sbom-tool.concept/vex-statement
+   :to :sbom-tool.concept/vulnerability
+   :name "addresses (by id or alias)"
+   :from-card "*" :to-card "1"}
+
+  {:el :rel
+   :id :sbom-tool.concept/vex-statement-applies-to-component
+   :from :sbom-tool.concept/vex-statement
+   :to :sbom-tool.concept/consolidated-component
+   :name "applies to (by purl or CPE)"
+   :from-card "*" :to-card "*"}
+
+  {:el :has
+   :id :sbom-tool.concept/vex-statement-has-status
+   :from :sbom-tool.concept/vex-statement
+   :to :sbom-tool.concept/vex-status
+   :name "has"
+   :from-card "1" :to-card "1"}
+
+  {:el :has
+   :id :sbom-tool.concept/vex-statement-has-justification
+   :from :sbom-tool.concept/vex-statement
+   :to :sbom-tool.concept/vex-justification
+   :name "has"
+   :from-card "1" :to-card "0..1"}
+
+  {:el :rel
+   :id :sbom-tool.concept/vulnerability-has-status
+   :from :sbom-tool.concept/vulnerability
+   :to :sbom-tool.concept/vulnerability-status
+   :name "evaluated as, per component"
+   :from-card "*" :to-card "1"}
+
+  ;; --- Relations: policy -----------------------------------------------------
+
+  {:el :is-a
+   :id :sbom-tool.concept/license-policy-is-policy
+   :from :sbom-tool.concept/license-policy
+   :to :sbom-tool.concept/policy
+   :name "is a"}
+
+  {:el :is-a
+   :id :sbom-tool.concept/vulnerability-policy-is-policy
+   :from :sbom-tool.concept/vulnerability-policy
+   :to :sbom-tool.concept/policy
+   :name "is a"}
+
+  {:el :rel
+   :id :sbom-tool.concept/license-policy-selected-by-type
+   :from :sbom-tool.concept/license-policy
+   :to :sbom-tool.concept/component-type
+   :name "has rules per"
+   :from-card "1" :to-card "*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/license-policy-classifies-license
+   :from :sbom-tool.concept/license-policy
+   :to :sbom-tool.concept/license-status
+   :name "assigns"
+   :from-card "*" :to-card "*"}
+
+  {:el :has
+   :id :sbom-tool.concept/license-policy-has-matcher
+   :from :sbom-tool.concept/license-policy
+   :to :sbom-tool.concept/component-matcher
+   :name "has"
+   :from-card "1" :to-card "*"}
+
+  {:el :is-a
+   :id :sbom-tool.concept/proprietary-component-is-matched-component
+   :from :sbom-tool.concept/proprietary-component
+   :to :sbom-tool.concept/component-matcher
+   :name "is a"}
+
+  {:el :is-a
+   :id :sbom-tool.concept/reviewed-component-is-matched-component
+   :from :sbom-tool.concept/reviewed-component
+   :to :sbom-tool.concept/component-matcher
+   :name "is a"}
+
+  {:el :has
+   :id :sbom-tool.concept/vulnerability-policy-has-exemption
+   :from :sbom-tool.concept/vulnerability-policy
+   :to :sbom-tool.concept/exemption
+   :name "has"
+   :from-card "1" :to-card "*"}
+
+  {:el :rel
+   :id :sbom-tool.concept/exemption-accepts-vulnerability
+   :from :sbom-tool.concept/exemption
+   :to :sbom-tool.concept/vulnerability
+   :name "accepts"
+   :from-card "*" :to-card "1"}
+
+  {:el :rel
+   :id :sbom-tool.concept/vulnerability-policy-gates-severity
+   :from :sbom-tool.concept/vulnerability-policy
+   :to :sbom-tool.concept/severity
+   :name "blocks at or above"
+   :from-card "*" :to-card "0..1"}
+
+  ;; --- Relations: reporting --------------------------------------------------
+
+  {:el :rel
+   :id :sbom-tool.concept/report-covers-consolidated-component
+   :from :sbom-tool.concept/report
+   :to :sbom-tool.concept/consolidated-component
+   :name "covers"
+   :from-card "*" :to-card "*"}
+
+  {:el :is-a
+   :id :sbom-tool.concept/license-report-is-report
+   :from :sbom-tool.concept/license-report
+   :to :sbom-tool.concept/report
+   :name "is a"}
+
+  {:el :is-a
+   :id :sbom-tool.concept/copyright-report-is-report
+   :from :sbom-tool.concept/copyright-report
+   :to :sbom-tool.concept/report
+   :name "is a"}
+
+  {:el :is-a
+   :id :sbom-tool.concept/vulnerability-report-is-report
+   :from :sbom-tool.concept/vulnerability-report
+   :to :sbom-tool.concept/report
+   :name "is a"}
+
+  {:el :rel
+   :id :sbom-tool.concept/report-evaluated-under-policy
+   :from :sbom-tool.concept/report
+   :to :sbom-tool.concept/policy
+   :name "evaluated under"
+   :from-card "*" :to-card "0..1"}
+
+  {:el :rel
+   :id :sbom-tool.concept/report-lists-violation
+   :from :sbom-tool.concept/report
+   :to :sbom-tool.concept/policy-violation
+   :name "lists"
+   :from-card "1" :to-card "*"}}

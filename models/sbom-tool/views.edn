@@ -27,5 +27,22 @@
    :selection {:namespace-prefix "sbom-tool"}
    :include :related}
 
+  {:el :concept-view
+   :id :sbom-tool/concept-view
+   :name "SBOM Tool Concept View"
+   :title "Conceptual Model of the SBOM Tool"
+   :desc "Shows the domain concepts of the SBOM Tool and their relations"
+   :layout :top-down
+   :selection {:namespace "sbom-tool.concept"}
+   :include :relations}
+
+  {:el :glossary-view
+   :id :sbom-tool/glossary-view
+   :name "SBOM Tool Glossary"
+   :title "Glossary of the SBOM Tool"
+   :desc "Alphabetical list of the domain concepts"
+   :selection {:namespace "sbom-tool.concept"
+               :el :concept}}
+
   ;
   }
