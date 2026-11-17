@@ -11,7 +11,7 @@ This skill covers *how* to change the model, not *whether* a change may be made.
 
 ## Before editing
 
-1. Read the modelling reference named in the project's `AGENTS.md`/`CLAUDE.md` (Overarch repository: `agents/modelling-reference.md`, `agents/model-query-reference.md`).
+1. Read the modelling reference named in the project's `AGENTS.md`/`CLAUDE.md` (Overarch repository: `../../references/modelling-reference.md`, `../../references/model-query-reference.md`).
 2. Look at the existing model with the `architecture-query` skill (e.g. `-S '{:namespace-prefix "<ns>"}'`) and a neighbouring file, so the change follows its conventions (id namespaces, relation naming, tags, view naming).
 3. Find the file for the new element: the id namespace mirrors the folder structure, and a relation goes into the file of its `:from` node.
 
@@ -32,7 +32,7 @@ This skill covers *how* to change the model, not *whether* a change may be made.
 
 ## Validate every change
 
-From the repository root:
+From the overarch directory (with bash quoting):
 
 ```
 java -jar tools/overarch.jar -m <model-dir> -S '{:namespace-prefix "<ns>"}'

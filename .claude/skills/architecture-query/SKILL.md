@@ -11,7 +11,7 @@ Read the model query reference named there (Overarch repository: `agents/model-q
 
 ## Run a query
 
-From the repository root:
+From the overarch directory (with bash quoting):
 
 ```
 java -jar tools/overarch.jar -s '<criteria>'                  # full elements

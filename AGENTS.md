@@ -30,7 +30,8 @@ Use the `architecture-modelling` skill for model editing and the `architecture-q
 The agent skills in [.claude/skills](.claude/skills) are project-independent. Their shared rules are in [.claude/references/principles.md](.claude/references/principles.md), [.claude/references/model-change-policy.md](.claude/references/model-change-policy.md) and [.claude/references/decision-records.md](.claude/references/decision-records.md). Everything specific to this project is defined here.
 
 ## Model Tooling and References
-* Overarch is `tools/overarch.jar`, run with `java -jar` from the repository root, model directory `models`, id namespace prefix `sbom-tool`.
+* The overarch directory is the project root.
+* Overarch is `tools/overarch.jar`, run with `java -jar` from the overarch directory, model directory `models`, id namespace prefix `sbom-tool`.
 * The references for the `architecture-modelling` and `architecture-query` skills are [.claude/references/modelling-reference.md](.claude/references/modelling-reference.md) (file format, ids, hierarchy, relations, views, validation) and [.claude/references/model-query-reference.md](.claude/references/model-query-reference.md) (element types and keys by model area).
 * Model changes follow [.claude/references/model-change-policy.md](.claude/references/model-change-policy.md); decisions follow [.claude/references/decision-records.md](.claude/references/decision-records.md).
 
