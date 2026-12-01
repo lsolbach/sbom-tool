@@ -25,3 +25,4 @@ bin/
 hs_err_pid*.log
 
 /backup/
+/generated/
