@@ -29,6 +29,9 @@ Use the `architecture-modelling` skill for model editing and the `architecture-q
 # Agent Skills: Project Specifics
 The agent skills in [.claude/skills](.claude/skills) are project-independent. Their shared rules are in [.claude/references/principles.md](.claude/references/principles.md), [.claude/references/model-change-policy.md](.claude/references/model-change-policy.md) and [.claude/references/decision-records.md](.claude/references/decision-records.md). Everything specific to this project is defined here.
 
+## Architecture questions (always apply)
+Questions about the architecture of the SBOM Tool (elements, actors, systems, dependencies, views, use cases, impact, "which X is relevant for Y") MUST be answered with the `architecture-query` skill, i.e. by querying the Overarch model with `tools/overarch.jar`. Do not answer them by grepping or reading `models/**/*.edn` or the generated documentation in `docs/`. Load the skill first, then query.
+
 ## Model Tooling and References
 * The overarch directory is the project root.
 * Overarch is `tools/overarch.jar`, run with `java -jar` from the overarch directory, model directory `models`, id namespace prefix `sbom-tool`.
