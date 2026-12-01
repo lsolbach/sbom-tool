@@ -7,10 +7,10 @@ Runs the SBOM Tool CLI to check license and vulnerability compliance of software
 | Use Case | Description |
 |---|---|
 | [define compliance policy](../sbom-tool/usecase/define-compliance-policy.md) | Define license and vulnerability policy files: whitelists/blacklists, severity gates and exemptions. |
-| [enforce policy gate](../sbom-tool/usecase/enforce-policy-gate.md) | Fail the process when a policy violation is found, so a build pipeline can block on non-compliant components. |
+| [enforce policy gate](../sbom-tool/usecase/enforce-policy-gate.md) | Fail the process when a policy violation is found, or optionally when a live vulnerability lookup was incomplete, so a build pipeline can block on non-compliant components. |
 | [generate copyright report](../sbom-tool/usecase/generate-copyright-report.md) | Report on resolved copyright notices per component and components with missing copyright. |
 | [generate license report](../sbom-tool/usecase/generate-license-report.md) | Report on component licenses: per-component status, summaries, multi-licensed, unidentified and blacklisted licenses. |
-| [generate vulnerability report](../sbom-tool/usecase/generate-vulnerability-report.md) | Report on known vulnerabilities per component, including summaries and policy-blocked vulnerabilities. |
+| [generate vulnerability report](../sbom-tool/usecase/generate-vulnerability-report.md) | Report on known vulnerabilities per component, including summaries, policy-blocked vulnerabilities and whether the live lookup was complete. |
 ## Outgoing Synchronous Requests 
 | From | Name | To | Technology | Description |
 |---|---|---|---|---|

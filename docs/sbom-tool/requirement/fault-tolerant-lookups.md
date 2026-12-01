@@ -14,7 +14,7 @@ A vulnerability service times out or returns an error for some components.
 
 ### Measure
 
-The run completes with the data available. A failed chunk or id is dropped with a warning on stderr. The downside is recorded in the risk failed-lookup-looks-like-clean-result. Inferred from the code.
+The run completes with the data available. A failed chunk or id is dropped with a warning on stderr and recorded as a lookup failure (requirement lookup-completeness-visible). The remaining downside is recorded in the risk failed-lookup-looks-like-clean-result. Inferred from the code.
 
 ### Quality attribute
 

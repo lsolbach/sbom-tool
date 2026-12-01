@@ -1,7 +1,7 @@
 
 # stable, distinct exit codes (Requirement)
 ## Description
-The process exit code tells success, policy violation, runtime error and usage error apart.
+The process exit code tells success, policy violation, runtime error, usage error and (opt-in) an incomplete live lookup apart.
 
 
 ## Tags
@@ -14,7 +14,7 @@ A CI job decides from the exit code whether to fail the build, and whether the f
 
 ### Measure
 
-Exit code 0 is success, 1 a policy violation, 2 a runtime or data error and 3 a CLI usage error or failed --validate (adapter.ui.cli). These codes are a public contract. Inferred from the code, not stated as a requirement.
+Exit code 0 is success, 1 a policy violation, 2 a runtime or data error and 3 a CLI usage error or failed --validate and 4 an incomplete live lookup with --fail-on-lookup-errors (adapter.ui.cli); 1 takes precedence over 4. These codes are a public contract. Inferred from the code, not stated as a requirement.
 
 ### Quality attribute
 
@@ -23,7 +23,7 @@ Reliability and operability.
 ## Implementing Decisions
 | Decision | Description |
 |---|---|
-| [separate exit codes per failure category](../../sbom-tool/decision/separate-exit-codes-per-failure-category.md) | Split the CLI's exit code for usage errors from the one for --fail-on-violations policy violations, which previously both exited 1; usage errors, policy violations and runtime/data errors now each have their own code (0/1/2/3, see dev/plans/cli-error-codes.md), forming a stable contract for CI/CD consumers. |
+| [separate exit codes per failure category](../../sbom-tool/decision/separate-exit-codes-per-failure-category.md) | Usage errors, policy violations (--fail-on-violations) and runtime/data errors each have their own exit code (0 success, 1 policy violation, 2 runtime/data error, 3 usage error, see dev/plans/cli-error-codes.md), plus 4 for the opt-in --fail-on-lookup-errors (see decision report-lookup-failures), forming a stable contract for CI/CD consumers. |
 
 
 ## Navigation

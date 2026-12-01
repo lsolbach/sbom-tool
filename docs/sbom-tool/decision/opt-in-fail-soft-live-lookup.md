@@ -8,7 +8,7 @@ The tool runs fully offline unless a vulnerability source is selected; a failed 
 solution strategy
 
 ## Documentation
-Rationale: network flakiness on a resource the user did not directly name should not break a CI run. Consequence and open risk: a lookup failure is indistinguishable in the report from 'no additional vulnerabilities', so a --fail-on-violations gate can pass on incomplete data (see dev/ideas.md, 'Vulnerability Database Adapters'). Contrast with the VEX decision, where malformed user-supplied files fail loudly. Evidence: dev/plans/osv-, github-advisory- and deps-dev-vulnerability-adapter.md.
+Rationale: network flakiness on a resource the user did not directly name should not break a CI run. Consequence and open risk: a lookup failure is recorded and shown in the vulnerability-lookup-status report and on stderr, and --fail-on-lookup-errors can fail the run on it (decision report-lookup-failures); without that option a --fail-on-violations gate can still pass on incomplete data. Contrast with the VEX decision, where malformed user-supplied files fail loudly. Evidence: dev/plans/osv-, github-advisory- and deps-dev-vulnerability-adapter.md.
 
 ## Implemented Requirements
 | Requirement | Description |

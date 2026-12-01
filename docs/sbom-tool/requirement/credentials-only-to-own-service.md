@@ -14,7 +14,7 @@ A user supplies a GitHub or OSV API key through a key file or an environment var
 
 ### Measure
 
-The key appears only in the Authorization (or X-Goog-Api-Key) header of requests to the service's own host. Every request, including followed pagination links, is checked by adapter.http to be an https URL on that host before it is sent. The key is never written to stdout, stderr or reports. Met: not printed (inspected); host check in adapter.http, verified by tests.
+The key appears only in the Authorization (or X-Goog-Api-Key) header of requests to the service's own host. Every request, including followed pagination links, is checked by adapter.http to be an https URL on that host before it is sent. The key is never written to stdout, stderr or reports. Met for the paths covered by tests: host check in adapter.http; failure messages of a non-2xx answer, malformed JSON and an invalid header value (the JDK would quote the value) contain no credentials. Lookup failure messages are part of the stdout report (vulnerability-lookup-status), so this holds for stdout as well. Not guaranteed: other exception texts of the JDK or the network stack.
 
 ### Quality attribute
 

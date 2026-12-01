@@ -1,7 +1,7 @@
 
 # separate exit codes per failure category (Decision)
 ## Description
-Split the CLI's exit code for usage errors from the one for --fail-on-violations policy violations, which previously both exited 1; usage errors, policy violations and runtime/data errors now each have their own code (0/1/2/3, see dev/plans/cli-error-codes.md), forming a stable contract for CI/CD consumers.
+Usage errors, policy violations (--fail-on-violations) and runtime/data errors each have their own exit code (0 success, 1 policy violation, 2 runtime/data error, 3 usage error, see dev/plans/cli-error-codes.md), plus 4 for the opt-in --fail-on-lookup-errors (see decision report-lookup-failures), forming a stable contract for CI/CD consumers.
 
 
 ## Tags
@@ -10,7 +10,7 @@ solution strategy
 ## Implemented Requirements
 | Requirement | Description |
 |---|---|
-| [stable, distinct exit codes](../../sbom-tool/requirement/stable-exit-codes.md) | The process exit code tells success, policy violation, runtime error and usage error apart. |
+| [stable, distinct exit codes](../../sbom-tool/requirement/stable-exit-codes.md) | The process exit code tells success, policy violation, runtime error, usage error and (opt-in) an incomplete live lookup apart. |
 
 
 ## Navigation

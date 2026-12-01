@@ -14,7 +14,7 @@ Clojure
 |---|---|
 | [generate copyright report](../../sbom-tool/usecase/generate-copyright-report.md) | Report on resolved copyright notices per component and components with missing copyright. |
 | [generate license report](../../sbom-tool/usecase/generate-license-report.md) | Report on component licenses: per-component status, summaries, multi-licensed, unidentified and blacklisted licenses. |
-| [generate vulnerability report](../../sbom-tool/usecase/generate-vulnerability-report.md) | Report on known vulnerabilities per component, including summaries and policy-blocked vulnerabilities. |
+| [generate vulnerability report](../../sbom-tool/usecase/generate-vulnerability-report.md) | Report on known vulnerabilities per component, including summaries, policy-blocked vulnerabilities and whether the live lookup was complete. |
 ## Incoming Synchronous Requests 
 | From | Name | To | Technology | Description |
 |---|---|---|---|---|

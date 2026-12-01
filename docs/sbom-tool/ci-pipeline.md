@@ -6,7 +6,7 @@ Automated pipeline that invokes the SBOM Tool to gate builds on compliance polic
 ## Actor in Use Cases
 | Use Case | Description |
 |---|---|
-| [enforce policy gate](../sbom-tool/usecase/enforce-policy-gate.md) | Fail the process when a policy violation is found, so a build pipeline can block on non-compliant components. |
+| [enforce policy gate](../sbom-tool/usecase/enforce-policy-gate.md) | Fail the process when a policy violation is found, or optionally when a live vulnerability lookup was incomplete, so a build pipeline can block on non-compliant components. |
 ## Outgoing Synchronous Requests 
 | From | Name | To | Technology | Description |
 |---|---|---|---|---|

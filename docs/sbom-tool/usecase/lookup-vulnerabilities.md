@@ -12,7 +12,7 @@ Look up known vulnerabilities for a component's package URL from deps.dev, GitHu
 ## Extended Use Cases
 | Use Case | Description |
 |---|---|
-| [generate vulnerability report](../../sbom-tool/usecase/generate-vulnerability-report.md) | Report on known vulnerabilities per component, including summaries and policy-blocked vulnerabilities. |
+| [generate vulnerability report](../../sbom-tool/usecase/generate-vulnerability-report.md) | Report on known vulnerabilities per component, including summaries, policy-blocked vulnerabilities and whether the live lookup was complete. |
 
 
 ## Navigation

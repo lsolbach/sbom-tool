@@ -22,7 +22,7 @@ Option 3. Explicit local inputs are as much 'the user's input' as an SBOM file a
 
 ### Consequences
 
-Predictable behavior per input kind. Known weakness: a degraded lookup is indistinguishable from 'no additional vulnerabilities' in the report, so a gate can pass on incomplete data (open idea in dev/ideas.md).
+Predictable behavior per input kind. Known weakness: without --fail-on-lookup-errors a degraded lookup does not change the exit status, so a gate can pass on incomplete data; the failure is recorded and reported (decision report-lookup-failures).
 
 ### Evidence
 

@@ -1,7 +1,7 @@
 
 # enforce policy gate (Use-case)
 ## Description
-Fail the process when a policy violation is found, so a build pipeline can block on non-compliant components.
+Fail the process when a policy violation is found, or optionally when a live vulnerability lookup was incomplete, so a build pipeline can block on non-compliant components.
 
 ## Actors
 | Actor | Description |
