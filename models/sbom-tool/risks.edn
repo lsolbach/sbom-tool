@@ -38,18 +38,22 @@ Open ideas in dev/ideas.md (SPDX Licenses)."
   {:el :risk
    :id :sbom-tool.risk/failed-lookup-looks-like-clean-result
    :name "failed vulnerability lookup is indistinguishable from no findings"
-   :desc "A failed live lookup only warns on stderr and yields no vulnerabilities, so --fail-on-violations can pass on incomplete data."
+   :desc "Unless --fail-on-lookup-errors is set, a failed live lookup only warns and is shown in the lookup status report, so --fail-on-violations can still pass on incomplete data."
    :doc "### Description
 
-Live lookups are fail-soft by decision (opt-in-fail-soft-live-lookup, failure-policy-by-input-kind). The report and the exit status carry no trace of a degraded lookup.
+Live lookups are fail-soft by decision (opt-in-fail-soft-live-lookup, failure-policy-by-input-kind). The report (vulnerability-lookup-status) and stderr show a degraded lookup, and the exit status does only with --fail-on-lookup-errors.
 
 ### Impact
 
-A CI gate can report success although a vulnerability source was unreachable. This matters most for the goal ci-gate.
+A CI gate without --fail-on-lookup-errors can report success although a vulnerability source was unreachable. This matters most for the goal ci-gate.
 
 ### Mitigation
 
-Open idea in dev/ideas.md ('Vulnerability Database Adapters'): treat lookup errors differently from an empty result, e.g. in the report and as a distinct or opt-in strict exit code (a public contract, so tier 3)."}
+Mitigated by the proposed decision report-lookup-failures (dev/plans/lookup-failure-reporting.md): failures are recorded, reported and, with --fail-on-lookup-errors, turned into exit code 4.
+
+### Residual risk
+
+The strict exit is opt-in, so a gate without --fail-on-lookup-errors still passes on an outage. Purls that are never looked up (unsupported type, no version, no purl) are not reported. The status 'complete' only means every request returned a parseable answer of the expected shape; a wrong answer from the service is not detected. A request that cannot be matched to a component yields the status 'incomplete' with no component listed."}
 
   {:el :risk
    :id :sbom-tool.risk/unverified-external-api-assumptions

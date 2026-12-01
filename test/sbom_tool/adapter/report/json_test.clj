@@ -28,3 +28,14 @@
       (is (= {"license-summary" {"white" 1}
               "vulnerability-summary" {"by-severity" {} "affected-components" 0}}
              (json/parse-string rendered))))))
+
+(deftest render-vulnerability-lookup-status-test
+  (testing "serializes the lookup status with keywords as plain strings"
+    (let [rendered (template/render :json :vulnerability-lookup-status
+                                    {:source :osv :status :incomplete
+                                     :failed-components [{:id "a" :name "a-lib" :version "1" :purl "pkg:npm/a-lib@1" :sources [:cyclonedx]}]
+                                     :failures [{:source :osv :purl-count 1 :message "failed"}]})]
+      (is (= {"source" "osv" "status" "incomplete"
+              "failed-components" [{"id" "a" "name" "a-lib" "version" "1" "purl" "pkg:npm/a-lib@1" "sources" ["cyclonedx"]}]
+              "failures" [{"source" "osv" "purl-count" 1 "message" "failed"}]}
+             (json/parse-string rendered))))))

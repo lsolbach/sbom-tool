@@ -103,3 +103,127 @@
       (is (= #{:copyright :missing-copyright} (set (keys bundle))))))
   (testing "--report all-copyrights runs without error"
     (is (nil? (cli/run (assoc base-options :report :all-copyrights))))))
+
+;; Failed live vulnerability lookups -- fail-soft, but visible
+
+(def ^:private failing-source
+  "A stand-in live source that records one failed lookup for foo's purl and
+   returns no vulnerabilities, like an adapter whose request failed."
+  :test-failing)
+
+(def ^:private clean-source :test-clean)
+
+(defn- with-test-sources
+  "Registers stand-in live sources for the duration of `f`, so the real run
+   path (`run` -> `initialize-state` -> `read-vulnerability-sources`) is
+   exercised without any network call."
+  [f]
+  (.addMethod ^clojure.lang.MultiFn repo/read-vulnerability-sources failing-source
+              (fn [_options _source]
+                (repo/record-lookup-failure! {:source failing-source
+                                              :purls #{"pkg:generic/foo@1.0"}
+                                              :message "stand-in request failed"})
+                (swap! repo/state assoc :external-vulnerabilities {"pkg:generic/foo@1.0" []})))
+  (.addMethod ^clojure.lang.MultiFn repo/read-vulnerability-sources clean-source
+              (fn [_options _source]
+                (swap! repo/state assoc :external-vulnerabilities {"pkg:generic/foo@1.0" []})))
+  (try (f)
+       (finally
+         (remove-method repo/read-vulnerability-sources failing-source)
+         (remove-method repo/read-vulnerability-sources clean-source))))
+
+(defn- run-capturing-stderr
+  "Runs `options` and returns `[result stderr-text]`."
+  [options]
+  (let [err (java.io.StringWriter.)
+        result (binding [*err* err] (cli/run options))]
+    [result (str err)]))
+
+(deftest lookup-incomplete-exit-code-test
+  (testing "the lookup-incomplete exit code is distinct from 1 (violations), 2 (runtime) and 3 (usage)"
+    (is (= 4 cli/lookup-incomplete-exit-code))))
+
+(deftest lookup-status-report-test
+  (with-test-sources
+    (fn []
+      (testing "the status report is part of the :all-vulnerabilities and :all bundles and of --report"
+        (is (contains? cli/reports :vulnerability-lookup-status))
+        (cli/initialize-state (assoc base-options :vulnerability-source failing-source))
+        (is (contains? ((:all-vulnerabilities cli/reports)) :vulnerability-lookup-status))
+        (is (contains? ((:all cli/reports)) :vulnerability-lookup-status)))
+      (testing "a failed lookup is shown as incomplete, naming the component"
+        (cli/initialize-state (assoc base-options :vulnerability-source failing-source))
+        (let [status ((:vulnerability-lookup-status cli/reports))]
+          (is (= :incomplete (:status status)))
+          (is (= ["foo"] (mapv :name (:failed-components status))))))
+      (testing "a lookup without failures is shown as complete"
+        (cli/initialize-state (assoc base-options :vulnerability-source clean-source))
+        (is (= :complete (:status ((:vulnerability-lookup-status cli/reports))))))
+      (testing "without a live source it is not requested"
+        (cli/initialize-state base-options)
+        (is (= :not-requested (:status ((:vulnerability-lookup-status cli/reports)))))))))
+
+(deftest run-stderr-warning-on-incomplete-lookup-test
+  (with-test-sources
+    (fn []
+      (testing "an incomplete lookup stays fail-soft (no exit code) but warns on stderr"
+        (let [[result stderr] (run-capturing-stderr (assoc base-options :vulnerability-source failing-source))]
+          (is (nil? result))
+          (is (string/includes? stderr "Vulnerability lookup incomplete for 1 component(s)"))))
+      (testing "a complete lookup does not warn"
+        (let [[result stderr] (run-capturing-stderr (assoc base-options :vulnerability-source clean-source))]
+          (is (nil? result))
+          (is (not (string/includes? stderr "incomplete")))))
+      (testing "no live lookup does not warn"
+        (let [[result stderr] (run-capturing-stderr base-options)]
+          (is (nil? result))
+          (is (not (string/includes? stderr "incomplete"))))))))
+
+(deftest run-fail-on-lookup-errors-test
+  (with-test-sources
+    (fn []
+      (testing "--fail-on-lookup-errors exits 4 with the reason when the lookup was incomplete"
+        (let [[{:keys [exit-code message]} stderr]
+              (run-capturing-stderr (assoc base-options :vulnerability-source failing-source :fail-on-lookup-errors true))]
+          (is (= 4 exit-code))
+          (is (string/includes? message "Vulnerability lookup incomplete for 1 component(s)"))
+          (is (not (string/includes? stderr "incomplete")) "the reason is not printed twice")))
+      (testing "--fail-on-lookup-errors does nothing when the lookup was complete"
+        (is (nil? (cli/run (assoc base-options :vulnerability-source clean-source :fail-on-lookup-errors true)))))
+      (testing "without the flag an incomplete lookup does not change the exit code"
+        (is (nil? (cli/run (assoc base-options :vulnerability-source failing-source)))))
+      (testing "a policy violation takes precedence over an incomplete lookup (exit 1, still warned about)"
+        (let [[{:keys [exit-code message]} stderr]
+              (run-capturing-stderr (assoc base-options
+                                           :vulnerability-source failing-source
+                                           :vulnerability-policy "example-vulnerability-policy.edn"
+                                           :fail-on-violations true
+                                           :fail-on-lookup-errors true))]
+          (is (= 1 exit-code))
+          (is (nil? message))
+          (is (string/includes? stderr "Vulnerability lookup incomplete")))))))
+
+(deftest run-resets-lookup-state-between-runs-test
+  (with-test-sources
+    (fn []
+      (testing "a run without a live source shows nothing of an earlier run with one"
+        (cli/run (assoc base-options :vulnerability-source failing-source))
+        (cli/run base-options)
+        (is (= :not-requested (:status ((:vulnerability-lookup-status cli/reports)))))
+        (is (nil? (repo/external-vulnerabilities)))
+        (is (= [] (repo/lookup-failures)))))))
+
+(deftest validate-args-fail-on-lookup-errors-test
+  (testing "--fail-on-lookup-errors without a live source is a usage error (exit message, not success)"
+    (let [{:keys [exit-message success options]} (cli/validate-args ["--fail-on-lookup-errors"] cli/cli-opts)]
+      (is (string/includes? exit-message "--fail-on-lookup-errors requires --vulnerability-source"))
+      (is (not success))
+      (is (nil? options))))
+  (testing "with an explicit -D none it is a usage error as well"
+    (is (some? (:exit-message (cli/validate-args ["-D" "none" "--fail-on-lookup-errors"] cli/cli-opts)))))
+  (testing "with a live source it is accepted"
+    (let [{:keys [options exit-message]} (cli/validate-args ["-D" "osv" "--fail-on-lookup-errors"] cli/cli-opts)]
+      (is (nil? exit-message))
+      (is (true? (:fail-on-lookup-errors options)))))
+  (testing "it is off by default"
+    (is (nil? (:fail-on-lookup-errors (:options (cli/validate-args ["-D" "osv"] cli/cli-opts)))))))

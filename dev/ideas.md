@@ -13,7 +13,8 @@
 ## Vulnerability Database Adapters
 * Read current vulnerability information from NVD (planned, see
   [dev/plans/nvd-vulnerability-adapter.md](plans/nvd-vulnerability-adapter.md), status proposed)
-* Treat lookup errors differently from "no additional vulnerabilities
+* (implemented, see [dev/plans/lookup-failure-reporting.md](plans/lookup-failure-reporting.md))
+  Treat lookup errors differently from "no additional vulnerabilities
   for the affected components", because "no additional vulnerabilities for the affected components"
   means there are now known additional vulnerabilities but a lookup error means, no additional
   vulnerabilities could be retieved, even if there are known vulnerabilities for the component.

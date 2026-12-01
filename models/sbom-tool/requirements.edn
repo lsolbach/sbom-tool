@@ -179,14 +179,14 @@ Security."
   {:el :requirement
    :id :sbom-tool.requirement/stable-exit-codes
    :name "stable, distinct exit codes"
-   :desc "The process exit code tells success, policy violation, runtime error and usage error apart."
+   :desc "The process exit code tells success, policy violation, runtime error, usage error and (opt-in) an incomplete live lookup apart."
    :doc "### Scenario
 
 A CI job decides from the exit code whether to fail the build, and whether the failure is a policy violation or a broken run.
 
 ### Measure
 
-Exit code 0 is success, 1 a policy violation, 2 a runtime or data error and 3 a CLI usage error or failed --validate (adapter.ui.cli). These codes are a public contract. Inferred from the code, not stated as a requirement.
+Exit code 0 is success, 1 a policy violation, 2 a runtime or data error and 3 a CLI usage error or failed --validate and 4 an incomplete live lookup with --fail-on-lookup-errors (adapter.ui.cli); 1 takes precedence over 4. These codes are a public contract. Inferred from the code, not stated as a requirement.
 
 ### Quality attribute
 
@@ -271,11 +271,29 @@ A vulnerability service times out or returns an error for some components.
 
 ### Measure
 
-The run completes with the data available. A failed chunk or id is dropped with a warning on stderr. The downside is recorded in the risk failed-lookup-looks-like-clean-result. Inferred from the code.
+The run completes with the data available. A failed chunk or id is dropped with a warning on stderr and recorded as a lookup failure (requirement lookup-completeness-visible). The remaining downside is recorded in the risk failed-lookup-looks-like-clean-result. Inferred from the code.
 
 ### Quality attribute
 
 Reliability (fault tolerance)."
+   :tags #{"quality"}}
+
+  {:el :requirement
+   :id :sbom-tool.requirement/lookup-completeness-visible
+   :name "a degraded lookup is visible"
+   :desc "A failed live vulnerability lookup is distinguishable from \"no vulnerabilities found\" in the report and on stderr, and can optionally fail the run."
+   :maturity :proposed
+   :doc "### Scenario
+
+A vulnerability service is unreachable or rate-limits some requests during a CI run with --vulnerability-source.
+
+### Measure
+
+The vulnerability-lookup-status report says incomplete and lists the components that could not be checked; one warning line appears on stderr; with --fail-on-lookup-errors the exit code is 4 (1 when a policy violation is found too, 3 without a live source). Verified by tests per adapter (failed chunk, failed record, no stale cache between runs), the report, the CLI and the markdown renderer. Source: dev/plans/lookup-failure-reporting.md (acceptance criteria, proposed).
+
+### Quality attribute
+
+Reliability (trustworthiness of the result), complementing fault-tolerant-lookups."
    :tags #{"quality"}}
 
   {:el :implements
@@ -353,6 +371,16 @@ Reliability (fault tolerance)."
    :from :sbom-tool.requirement/fault-tolerant-lookups
    :to :sbom-tool.goal/live-vulnerability-lookup}
 
+  {:el :implements
+   :id :sbom-tool.decision/report-lookup-failures-implements-lookup-completeness-visible
+   :from :sbom-tool.decision/report-lookup-failures
+   :to :sbom-tool.requirement/lookup-completeness-visible}
+
+  {:el :implements
+   :id :sbom-tool.requirement/lookup-completeness-visible-implements-ci-gate-goal
+   :from :sbom-tool.requirement/lookup-completeness-visible
+   :to :sbom-tool.goal/ci-gate}
+
   ;; Proposed security requirements, derived from the security assessment at commit 5279795.
   ;; They state target behavior that the code does not meet yet (see the linked risks).
   {:el :requirement
@@ -400,7 +428,7 @@ A user supplies a GitHub or OSV API key through a key file or an environment var
 
 ### Measure
 
-The key appears only in the Authorization (or X-Goog-Api-Key) header of requests to the service's own host. Every request, including followed pagination links, is checked by adapter.http to be an https URL on that host before it is sent. The key is never written to stdout, stderr or reports. Met: not printed (inspected); host check in adapter.http, verified by tests.
+The key appears only in the Authorization (or X-Goog-Api-Key) header of requests to the service's own host. Every request, including followed pagination links, is checked by adapter.http to be an https URL on that host before it is sent. The key is never written to stdout, stderr or reports. Met for the paths covered by tests: host check in adapter.http; failure messages of a non-2xx answer, malformed JSON and an invalid header value (the JDK would quote the value) contain no credentials. Lookup failure messages are part of the stdout report (vulnerability-lookup-status), so this holds for stdout as well. Not guaranteed: other exception texts of the JDK or the network stack.
 
 ### Quality attribute
 

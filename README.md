@@ -60,9 +60,10 @@ sbom-tool -I sboms -l example-license-policy.edn -V example-vulnerability-policy
 | `-l, --license-policy PATH`         | —          | EDN license policy file (see [example-license-policy.edn](../example-license-policy.edn)); falls back to the bundled default policy |
 | `-V, --vulnerability-policy PATH`   | —          | EDN vulnerability policy file (see [example-vulnerability-policy.edn](../example-vulnerability-policy.edn)); falls back to the bundled default policy |
 | `-L, --spdx-license-list PATH`      | —          | SPDX license list JSON file (`json/licenses.json` from [spdx/license-list-data](https://github.com/spdx/license-list-data)); falls back to a bundled snapshot |
-| `-r, --report REPORT`               | `all-license` | Report to generate: `licenses`, `license-status-summary`, `license-summary`, `multi-licensed`, `unidentified-licenses`, `blacklisted-licenses`, `copyright`, `missing-copyright`, `vulnerabilities`, `vulnerability-summary`, `blocked-vulnerabilities`, `all-license` (every license report, which includes both copyright reports), `all-copyrights` (just the copyright reports), `all-vulnerabilities` (every vulnerability report) or `all` (all of the above) |
+| `-r, --report REPORT`               | `all-license` | Report to generate: `licenses`, `license-status-summary`, `license-summary`, `multi-licensed`, `unidentified-licenses`, `blacklisted-licenses`, `copyright`, `missing-copyright`, `vulnerabilities`, `vulnerability-summary`, `blocked-vulnerabilities`, `vulnerability-lookup-status`, `all-license` (every license report, which includes both copyright reports), `all-copyrights` (just the copyright reports), `all-vulnerabilities` (every vulnerability report) or `all` (all of the above) |
 | `-o, --output-format FORMAT`        | `edn`      | Output format: `edn`, `json` or `markdown` |
 | `-f, --fail-on-violations`          | `false`    | Exit with status 1 if there are blacklisted licenses or policy-blocked vulnerabilities |
+| `--fail-on-lookup-errors`           | `false`    | Exit with status 4 if a live vulnerability lookup failed for some components, so the results may be incomplete (see [usage documentation](docs/usage.md)); requires a `-D` source other than `none`; status 1 takes precedence |
 | `-d, --debug`                       | `false`    | On failure, append the full exception cause chain to the error message, for troubleshooting |
 | `-h, --help`                        | —          | Print usage                         |
 
@@ -73,7 +74,8 @@ sbom-tool -I sboms -l example-license-policy.edn -V example-vulnerability-policy
 | `0`  | Success (including `--help`) |
 | `1`  | `--fail-on-violations` found a blacklisted license or a policy-blocked vulnerability, for usage in CI/CD |
 | `2`  | A runtime/data error: an SBOM or policy file could not be read or parsed, or a report could not be rendered |
-| `3`  | A CLI usage error: bad or missing arguments |
+| `3`  | A CLI usage error: bad or missing arguments, or `--fail-on-lookup-errors` without a live `-D` source |
+| `4`  | `--fail-on-lookup-errors` and a live vulnerability lookup failed for some components (status 1 takes precedence when both apply) |
 
 
 ## Copyright

@@ -53,6 +53,30 @@
                    (vulnerability/consolidated-component-vulnerabilities
                     (get by-name "shared-lib"))))))))
 
+(deftest lookup-failures-test
+  (testing "no failures are recorded before anything failed"
+    (is (= [] (repo/lookup-failures))))
+  (testing "a recorded failure is returned as given"
+    (repo/record-lookup-failure! {:source :osv :purls #{"pkg:npm/a@1"} :message "boom"})
+    (is (= [{:source :osv :purls #{"pkg:npm/a@1"} :message "boom"}] (repo/lookup-failures))))
+  (testing "failures accumulate, also from several threads"
+    (repo/record-lookup-failure! {:source :osv :purls #{"pkg:npm/b@1"} :message "again"})
+    (run! deref (doall (for [i (range 20)]
+                         (future (repo/record-lookup-failure!
+                                  {:source :deps-dev :purls #{(str "pkg:npm/c@" i)} :message "x"})))))
+    (is (= 22 (count (repo/lookup-failures))))))
+
+(deftest start-vulnerability-run-test
+  (testing "before a run has started the source is unknown"
+    (is (nil? (repo/lookup-source))))
+  (testing "starting a run clears the data and failures of an earlier run and remembers the source"
+    (reset! repo/state {:external-vulnerabilities {"pkg:npm/a@1" []}
+                        :lookup-failures [{:source :osv :purls #{"pkg:npm/a@1"} :message "old"}]})
+    (repo/start-vulnerability-run! :none)
+    (is (= :none (repo/lookup-source)))
+    (is (nil? (repo/external-vulnerabilities)))
+    (is (= [] (repo/lookup-failures)))))
+
 (def unidentified-x
   #::sbom{:id "local-x" :name "unidentified" :version "3.0"})
 

@@ -16,7 +16,8 @@
             [sbom-tool.adapter.vulnerability.osv :as osv-repo]
             [sbom-tool.adapter.vex.openvex :as openvex-repo]
             [sbom-tool.adapter.report.markdown :as markdown-report]
-            [sbom-tool.adapter.report.json :as json-report])
+            [sbom-tool.adapter.report.json :as json-report]
+            [sbom-tool.util.functions :as fns])
   (:gen-class))
 
 (def appname "sbom-tool.jar")
@@ -54,7 +55,8 @@
   (fn []
     {:vulnerabilities (report/vulnerabilities-by-component)
      :vulnerability-summary (report/vulnerability-summary)
-     :blocked-vulnerabilities (report/blocked-vulnerabilities)}))
+     :blocked-vulnerabilities (report/blocked-vulnerabilities)
+     :vulnerability-lookup-status (report/vulnerability-lookup-status)}))
 
 (def reports
   "Map of `--report` keyword to the no-arg report function it invokes.
@@ -74,6 +76,7 @@
    :vulnerabilities report/vulnerabilities-by-component
    :vulnerability-summary report/vulnerability-summary
    :blocked-vulnerabilities report/blocked-vulnerabilities
+   :vulnerability-lookup-status report/vulnerability-lookup-status
    :all-license all-license-reports
    :all-copyrights all-copyright-reports
    :all-vulnerabilities all-vulnerability-reports
@@ -109,6 +112,7 @@
     :parse-fn keyword
     :validate [#{:edn :json :markdown} "Must be one of: edn, json, markdown"]]
    ["-f" "--fail-on-violations" "Exit with status 1 if there are blacklisted licenses or policy-blocked vulnerabilities"]
+   [nil "--fail-on-lookup-errors" "Exit with status 4 if a live vulnerability lookup (see --vulnerability-source) failed for some components, so the vulnerability results may be incomplete; requires a --vulnerability-source other than none. Status 1 (--fail-on-violations) takes precedence"]
    ["-d" "--debug" "Print full exception details on failure, for troubleshooting"]
    ["-h" "--help" "Print help"]])
 
@@ -145,6 +149,13 @@
   "Process exit code for a runtime/data error."
   2)
 
+(def lookup-incomplete-exit-code
+  "Process exit code for `--fail-on-lookup-errors` when a live vulnerability
+   lookup failed for some components, so the vulnerability results may be
+   incomplete. Distinct from a policy violation (1), which takes precedence
+   when both apply, and from a runtime/data error (2: the run was aborted)."
+  4)
+
 (def cli-usage-error-exit-code
   "Process exit code for a CLI usage error (bad/missing arguments, or a
    failed --validate check) -- distinct from both a policy violation (1)
@@ -164,6 +175,9 @@
         {:exit-message (error-msg errors)}
         (:help options) ; help => exit OK with usage summary
         {:exit-message (usage-msg appname description summary) :success true}
+        ; a gate on lookup errors without a live lookup would silently gate on nothing
+        (and (:fail-on-lookup-errors options) (= :none (:vulnerability-source options)))
+        {:exit-message (error-msg ["--fail-on-lookup-errors requires --vulnerability-source other than none: without a live lookup there is nothing that can fail."])}
         (= 0 (count arguments)) ; no args
         {:options options}
         (seq options)
@@ -183,6 +197,8 @@
   (repo/read-vulnerability-policies options (:vulnerability-policy options))
   (swap! repo/state assoc :spdx-licenses
          (spdx-license-repo/read-license-list (:spdx-license-list options)))
+  ; clears the data and failures of an earlier run in this process first
+  (repo/start-vulnerability-run! (:vulnerability-source options))
   (repo/read-vulnerability-sources options (:vulnerability-source options))
   (swap! repo/state assoc :vex-statements
          (openvex-repo/read-vex-statements (:vex-path options))))
@@ -199,9 +215,13 @@
    `all-license`, rendered in the requested `--output-format` (`:edn`,
    printed as-is, or `:json`/`:markdown`, rendered via `template/render`).
    Returns `{:exit-code 1}` when `--fail-on-violations` is set and
-   `violations?` is true, `nil` otherwise -- never exits the process
-   itself, so callers (`run`, and tests exercising it directly) decide
-   what to do with that result."
+   `violations?` is true; else `{:exit-code 4 :message ...}` when
+   `--fail-on-lookup-errors` is set and a live vulnerability lookup failed
+   (see `report/vulnerability-lookup-status`); `nil` otherwise -- never
+   exits the process itself, so callers (`run`, and tests exercising it
+   directly) decide what to do with that result. A failed lookup is
+   fail-soft, so without `--fail-on-lookup-errors` it only warns on stderr,
+   once, after the report."
   [options]
   (let [report-key (:report options)
         report-fn (get reports report-key all-license-reports)
@@ -210,8 +230,21 @@
     (if (= :edn output-format)
       (println data)
       (println (template/render output-format report-key data))))
-  (when (and (:fail-on-violations options) (violations?))
-    {:exit-code policy-violation-exit-code}))
+  (let [lookup-status (report/vulnerability-lookup-status)
+        incomplete? (= :incomplete (:status lookup-status))
+        message (when incomplete?
+                  (str "Vulnerability lookup incomplete for "
+                       (count (:failed-components lookup-status))
+                       " component(s): the vulnerability results may be missing vulnerabilities"
+                       " (see the vulnerability-lookup-status report)."))
+        violation? (and (:fail-on-violations options) (violations?))
+        strict-exit? (and (:fail-on-lookup-errors options) incomplete? (not violation?))]
+    ; the strict exit carries the message itself, every other outcome warns
+    (when (and incomplete? (not strict-exit?))
+      (fns/warn message))
+    (cond
+      violation? {:exit-code policy-violation-exit-code}
+      strict-exit? {:exit-code lookup-incomplete-exit-code :message message})))
 
 (defn handle
   "Initialize the state and handle the options."

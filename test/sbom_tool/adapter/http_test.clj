@@ -151,3 +151,53 @@
                           (catch clojure.lang.ExceptionInfo e e))]
                (is (string/includes? (ex-message e) "not an https URL on api.example.test"))
                (is (nil? (:status (ex-data e)))))))))
+
+(deftest failure-messages-do-not-leak-credentials-test
+  ;; Failure messages are recorded as lookup failures and shown in the
+  ;; vulnerability-lookup-status report, not only printed on stderr.
+  (let [secret "s3cr3t-key-value"
+        failure-with-key (fn [url]
+                           (try (http/execute-json service {:method :get :url url
+                                                            :headers {"Authorization" (str "Bearer " secret)
+                                                                      "X-Goog-Api-Key" secret}})
+                                nil
+                                (catch clojure.lang.ExceptionInfo e e)))]
+    (doseq [[label raw] {"a non-2xx response" (response "503 Service Unavailable" "{}")
+                         "malformed JSON" (response "200 OK" "not json")}]
+      (testing (str "the message and data of " label " do not contain the request's credentials")
+        (serve #(write! % raw)
+               (fn [url]
+                 (let [e (failure-with-key url)]
+                   (is (some? e))
+                   (is (not (string/includes? (ex-message e) secret)))
+                   (is (not (string/includes? (pr-str (ex-data e)) secret))))))))))
+
+(deftest not-found-test
+  (testing "a 404 or 410 answer is a lookup miss, any other failure is not"
+    (is (true? (http/not-found? (ex-info "x" {:status 404}))))
+    (is (true? (http/not-found? (ex-info "x" {:status 410}))))
+    (is (false? (http/not-found? (ex-info "x" {:status 503}))))
+    (is (false? (http/not-found? (ex-info "x" {:status 429}))))
+    (is (false? (http/not-found? (ex-info "timeout" {}))))
+    (is (false? (http/not-found? (Exception. "x")))))
+  (testing "execute-json carries the status that not-found? looks at"
+    (serve #(write! % (response "404 Not Found" "{}"))
+           (fn [url] (is (true? (http/not-found? (failure url))))))
+    (serve #(write! % (response "503 Service Unavailable" "{}"))
+           (fn [url] (is (false? (http/not-found? (failure url))))))))
+
+(deftest invalid-header-value-does-not-leak-credentials-test
+  (testing "a header value the JDK rejects (here: a trailing newline) is not quoted in the failure message"
+    (let [secret "SECRETKEY-VALUE"
+          e (try (http/execute-json service {:method :get :url "http://127.0.0.1:1/x"
+                                             :headers {"X-Goog-Api-Key" (str secret "\n")}})
+                 nil
+                 (catch clojure.lang.ExceptionInfo e e))]
+      (is (some? e))
+      (is (= :test-request-failed (:sbom-tool/error-type (ex-data e))))
+      (is (string/includes? (ex-message e) "invalid value for the request header X-Goog-Api-Key"))
+      (is (not (string/includes? (ex-message e) secret)))
+      (is (not (string/includes? (pr-str (ex-data e)) secret)))
+      (testing "nor in the cause chain"
+        (is (not-any? #(string/includes? (str (ex-message %)) secret)
+                      (take-while some? (iterate ex-cause e))))))))

@@ -76,6 +76,44 @@
   []
   (:external-vulnerabilities @state))
 
+(defn lookup-source
+  "Returns the live vulnerability source the current run was started with
+   (`:none` when none was selected), or nil before a run has been
+   initialized."
+  []
+  (:vulnerability-source @state))
+
+(defn lookup-failures
+  "Returns the live vulnerability lookup failures recorded in this run (see
+   `record-lookup-failure!`): a vector of `{:source :purls :message}` maps,
+   empty when nothing failed or no live source was used."
+  []
+  (vec (:lookup-failures @state)))
+
+(defn record-lookup-failure!
+  "Records that a live vulnerability lookup failed: `failure` is
+   `{:source kw, :purls #{purl-str ...}, :message str}`, where `:purls` are
+   the purls whose result is unreliable because of it. A failed lookup stays
+   fail-soft (the run continues), but without this record it would be
+   indistinguishable from \"no vulnerabilities found\" (see
+   `sbom-tool.application.report/vulnerability-lookup-status`). Atom-safe, so
+   adapters may call it from `bounded-pmap` threads."
+  [failure]
+  (swap! state update :lookup-failures (fnil conj []) failure)
+  nil)
+
+(defn start-vulnerability-run!
+  "Starts a vulnerability lookup run for `source`: remembers it and clears
+   the external vulnerabilities and lookup failures of any earlier run, so
+   a run with `:none` can never show data from a previous run in the same
+   process."
+  [source]
+  (swap! state assoc
+         :vulnerability-source source
+         :external-vulnerabilities nil
+         :lookup-failures [])
+  nil)
+
 (defn vulnerabilities
   "Returns the set of distinct vulnerabilities across all SBOMs, unioned
    with any loaded `external-vulnerabilities`."

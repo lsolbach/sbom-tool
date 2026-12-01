@@ -184,6 +184,25 @@
                (str/join ", " (:affected entry))
                (or (:description entry) "")])))
 
+(def ^:private lookup-status-label
+  {:not-requested "not requested (no live source selected)"
+   :complete "complete"
+   :incomplete "INCOMPLETE -- the live results below may be missing vulnerabilities"})
+
+(defn- render-vulnerability-lookup-status
+  [data]
+  (str "Live source: " (name (:source data)) "\n\n"
+       "Status: " (get lookup-status-label (:status data) (name (:status data))) "\n"
+       (when (= :incomplete (:status data))
+         (str "\nComponents that could not be checked:\n\n"
+              (md-table ["Component" "Version" "Purl" "Sources"]
+                        (for [entry (:failed-components data)]
+                          [(:name entry) (:version entry) (:purl entry) (format-sources (:sources entry))]))
+              "\nFailed requests:\n\n"
+              (md-table ["Source" "Purls affected" "Message"]
+                        (for [entry (:failures data)]
+                          [(name (:source entry)) (str (:purl-count entry)) (:message entry)]))))))
+
 (def ^:private report-headings
   "Markdown section heading per report key."
   {:licenses "Licenses"
@@ -196,7 +215,8 @@
    :missing-copyright "Missing Copyright"
    :vulnerabilities "Vulnerabilities"
    :vulnerability-summary "Vulnerability Summary"
-   :blocked-vulnerabilities "Blocked Vulnerabilities"})
+   :blocked-vulnerabilities "Blocked Vulnerabilities"
+   :vulnerability-lookup-status "Vulnerability Lookup Status"})
 
 (def ^:private report-renderers
   "Renderer function per report key."
@@ -210,7 +230,8 @@
    :missing-copyright render-copyright
    :vulnerabilities render-vulnerabilities
    :vulnerability-summary render-vulnerability-summary
-   :blocked-vulnerabilities render-blocked-vulnerabilities})
+   :blocked-vulnerabilities render-blocked-vulnerabilities
+   :vulnerability-lookup-status render-vulnerability-lookup-status})
 
 (def ^:private bundle-report-keys
   "Report keys whose data is a map of report key to that report's data, as

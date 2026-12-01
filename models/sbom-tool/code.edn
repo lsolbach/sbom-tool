@@ -325,6 +325,8 @@
   {:el :dependency :id :sbom-tool.code.adapter.report/json-depends-on-application-template
    :from :sbom-tool.code.adapter.report/json :to :sbom-tool.code.application/template}
 
+  {:el :dependency :id :sbom-tool.code.adapter.ui/cli-depends-on-util-functions
+   :from :sbom-tool.code.adapter.ui/cli :to :sbom-tool.code.util/functions}
   {:el :dependency :id :sbom-tool.code.adapter.ui/cli-depends-on-application-report
    :from :sbom-tool.code.adapter.ui/cli :to :sbom-tool.code.application/report}
   {:el :dependency :id :sbom-tool.code.adapter.ui/cli-depends-on-application-template

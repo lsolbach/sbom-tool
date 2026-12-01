@@ -316,3 +316,60 @@
           shared (get by-name "shared-lib")]
       (is (= #{"CVE-2024-9999"} (into #{} (map :id) (:vulnerabilities shared))))
       (is (= #{:cyclonedx :spdx} (set (:sources shared)))))))
+
+;; Vulnerability lookup status -- a failed live lookup must be told apart
+;; from "no vulnerabilities found".
+
+(def lookup-component-a
+  #::sbom{:id "a" :name "a-lib" :version "1"
+          :identifiers #::sbom{:purl "pkg:npm/a-lib@1"}})
+
+(def lookup-component-b
+  #::sbom{:id "b" :name "b-lib" :version "2"
+          :identifiers #::sbom{:purl "pkg:npm/b-lib@2"}})
+
+(defn- lookup-state
+  [source failures]
+  (reset! repo/state {:sboms [#::sbom{:components [lookup-component-a lookup-component-b]}]
+                      :vulnerability-source source
+                      :lookup-failures failures}))
+
+(deftest vulnerability-lookup-status-test
+  (testing "no live source was selected: nothing was attempted"
+    (lookup-state :none [])
+    (is (= {:source :none :status :not-requested :failed-components [] :failures []}
+           (report/vulnerability-lookup-status))))
+  (testing "no run has been initialized: also not requested"
+    (reset! repo/state {})
+    (is (= :not-requested (:status (report/vulnerability-lookup-status)))))
+  (testing "a live source without failures is complete"
+    (lookup-state :osv [])
+    (is (= {:source :osv :status :complete :failed-components [] :failures []}
+           (report/vulnerability-lookup-status))))
+  (testing "a failure makes the lookup incomplete and names the affected components"
+    (lookup-state :osv [{:source :osv :purls #{"pkg:npm/b-lib@2"} :message "OSV request failed"}])
+    (let [status (report/vulnerability-lookup-status)]
+      (is (= :incomplete (:status status)))
+      (is (= :osv (:source status)))
+      (is (= [{:id "b" :name "b-lib" :version "2" :purl "pkg:npm/b-lib@2" :sources []}]
+             (mapv #(select-keys % [:id :name :version :purl :sources]) (:failed-components status))))
+      (is (= [{:source :osv :purl-count 1 :message "OSV request failed"}] (:failures status)))))
+  (testing "several failures are listed sorted, and components are listed once"
+    (lookup-state :deps-dev [{:source :deps-dev :purls #{"pkg:npm/b-lib@2" "pkg:npm/a-lib@1"} :message "z"}
+                             {:source :deps-dev :purls #{"pkg:npm/a-lib@1"} :message "a"}])
+    (let [status (report/vulnerability-lookup-status)]
+      (is (= ["a-lib" "b-lib"] (mapv :name (:failed-components status))))
+      (is (= [["a" 1] ["z" 2]] (mapv (juxt :message :purl-count) (:failures status))))))
+  (testing "a failed purl that matches no component is not invented as a component"
+    (lookup-state :osv [{:source :osv :purls #{"pkg:npm/unknown@9"} :message "x"}])
+    (let [status (report/vulnerability-lookup-status)]
+      (is (= :incomplete (:status status)))
+      (is (= [] (:failed-components status))))))
+
+(deftest vulnerability-lookup-status-merged-component-test
+  (testing "a package described by two source documents is listed once"
+    (reset! repo/state {:sboms [#::sbom{:components [lookup-component-a]}
+                                #::sbom{:components [lookup-component-a]}]
+                        :vulnerability-source :osv
+                        :lookup-failures [{:source :osv :purls #{"pkg:npm/a-lib@1"} :message "x"}]})
+    (is (= 1 (count (:failed-components (report/vulnerability-lookup-status)))))))

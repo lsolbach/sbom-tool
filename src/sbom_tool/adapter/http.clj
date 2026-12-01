@@ -15,7 +15,7 @@
   (:require [cheshire.core :as json]
             [clojure.string :as string])
   (:import [java.net URI]
-           [java.net.http HttpClient HttpClient$Redirect HttpRequest HttpRequest$BodyPublishers HttpResponse$BodyHandlers]
+           [java.net.http HttpClient HttpClient$Redirect HttpRequest HttpRequest$Builder HttpRequest$BodyPublishers HttpResponse$BodyHandlers]
            [java.time Duration]))
 
 (def ^:private json-processing-exception-class
@@ -85,9 +85,19 @@
   (try (some-> (get headers "content-length") parse-long)
        (catch NumberFormatException _ nil)))
 
+(defn- add-header
+  "Adds header `k` to request builder `b`. The JDK's message for a rejected
+   value (for example one with a trailing newline) quotes the value, which
+   for an API key would end up in failure messages and reports, so it is
+   replaced by one that names only the header."
+  [^HttpRequest$Builder b k v]
+  (try (.header b k v)
+       (catch IllegalArgumentException _
+         (throw (IllegalArgumentException. (str "invalid value for the request header " k))))))
+
 (defn- build-request
   [{:keys [method url headers body]}]
-  (let [builder (reduce (fn [b [k v]] (.header b k v))
+  (let [builder (reduce (fn [b [k v]] (add-header b k v))
                         (-> (HttpRequest/newBuilder (URI/create url))
                             (.timeout *request-timeout*))
                         headers)]
@@ -144,6 +154,14 @@
   [service {:keys [url] :as request}]
   (check-origin! service url)
   (execute-json service request))
+
+(defn not-found?
+  "True if `e`, an ex-info thrown for a failed request (see `execute-json`),
+   is an HTTP 404 or 410: the service is up and answered, it just knows
+   nothing about the resource. For a vulnerability lookup that is a miss,
+   i.e. \"no vulnerabilities known\", not a failure of the lookup."
+  [e]
+  (contains? #{404 410} (:status (ex-data e))))
 
 (defn get-json
   "GETs `url` with `headers` and returns the parsed JSON body."

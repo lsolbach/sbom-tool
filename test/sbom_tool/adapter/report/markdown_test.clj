@@ -256,3 +256,33 @@
 (deftest template-render-dispatch-test
   (testing "the :markdown format is registered on the application template port"
     (is (str/includes? (template/render :markdown :license-summary {"MIT" 1}) "## License Summary"))))
+
+(def ^:private incomplete-status
+  {:source :osv
+   :status :incomplete
+   :failed-components [{:id "a" :name "a-lib" :version "1" :purl "pkg:npm/a-lib@1" :sources [:cyclonedx :spdx]}]
+   :failures [{:source :osv :purl-count 1 :message "OSV batch lookup | failed"}]})
+
+(deftest render-vulnerability-lookup-status-test
+  (testing "an incomplete lookup is flagged and lists the components and failed requests"
+    (let [markdown (markdown/render-report :vulnerability-lookup-status incomplete-status)]
+      (is (str/includes? markdown "## Vulnerability Lookup Status"))
+      (is (str/includes? markdown "Live source: osv"))
+      (is (str/includes? markdown "Status: INCOMPLETE"))
+      (is (str/includes? markdown "| Component | Version | Purl | Sources |"))
+      (is (str/includes? markdown "| a-lib | 1 | pkg:npm/a-lib@1 | cyclonedx, spdx |"))
+      (is (str/includes? markdown "| Source | Purls affected | Message |"))
+      (testing "a message is escaped for a table cell"
+        (is (str/includes? markdown "| osv | 1 | OSV batch lookup \\| failed |")))))
+  (testing "a complete lookup says so and lists nothing"
+    (let [markdown (markdown/render-report :vulnerability-lookup-status
+                                           {:source :osv :status :complete :failed-components [] :failures []})]
+      (is (str/includes? markdown "Status: complete"))
+      (is (not (str/includes? markdown "could not be checked")))))
+  (testing "no live source: not requested"
+    (let [markdown (markdown/render-report :vulnerability-lookup-status
+                                           {:source :none :status :not-requested :failed-components [] :failures []})]
+      (is (str/includes? markdown "Status: not requested"))))
+  (testing "is rendered as part of the :all-vulnerabilities bundle"
+    (is (str/includes? (markdown/render-report :all-vulnerabilities {:vulnerability-lookup-status incomplete-status})
+                       "## Vulnerability Lookup Status"))))

@@ -34,7 +34,7 @@
   {:el :decision
    :id :sbom-tool.decision/separate-exit-codes-per-failure-category
    :name "separate exit codes per failure category"
-   :desc "Split the CLI's exit code for usage errors from the one for --fail-on-violations policy violations, which previously both exited 1; usage errors, policy violations and runtime/data errors now each have their own code (0/1/2/3, see dev/plans/cli-error-codes.md), forming a stable contract for CI/CD consumers."
+   :desc "Usage errors, policy violations (--fail-on-violations) and runtime/data errors each have their own exit code (0 success, 1 policy violation, 2 runtime/data error, 3 usage error, see dev/plans/cli-error-codes.md), plus 4 for the opt-in --fail-on-lookup-errors (see decision report-lookup-failures), forming a stable contract for CI/CD consumers."
    :tags #{"solution strategy"}}
 
   {:el :implements
@@ -76,7 +76,33 @@
    :id :sbom-tool.decision/opt-in-fail-soft-live-lookup
    :name "make live vulnerability lookup opt-in and fail-soft"
    :desc "The tool runs fully offline unless a vulnerability source is selected; a failed lookup warns on stderr and yields no additional vulnerabilities instead of aborting the run."
-   :doc "Rationale: network flakiness on a resource the user did not directly name should not break a CI run. Consequence and open risk: a lookup failure is indistinguishable in the report from 'no additional vulnerabilities', so a --fail-on-violations gate can pass on incomplete data (see dev/ideas.md, 'Vulnerability Database Adapters'). Contrast with the VEX decision, where malformed user-supplied files fail loudly. Evidence: dev/plans/osv-, github-advisory- and deps-dev-vulnerability-adapter.md."
+   :doc "Rationale: network flakiness on a resource the user did not directly name should not break a CI run. Consequence and open risk: a lookup failure is recorded and shown in the vulnerability-lookup-status report and on stderr, and --fail-on-lookup-errors can fail the run on it (decision report-lookup-failures); without that option a --fail-on-violations gate can still pass on incomplete data. Contrast with the VEX decision, where malformed user-supplied files fail loudly. Evidence: dev/plans/osv-, github-advisory- and deps-dev-vulnerability-adapter.md."
+   :tags #{"solution strategy"}}
+
+  {:el :decision
+   :id :sbom-tool.decision/report-lookup-failures
+   :name "keep live lookups fail-soft, but report their failures and offer a strict exit"
+   :desc "A failed live vulnerability lookup still never aborts the run, but is recorded per component, shown in the vulnerability-lookup-status report and on stderr, and --fail-on-lookup-errors turns it into exit code 4."
+   :doc "### Context
+
+Live lookups are fail-soft by decision (opt-in-fail-soft-live-lookup, failure-policy-by-input-kind). Without further handling a failed lookup resolves to no vulnerabilities and is indistinguishable from a clean result, so a --fail-on-violations gate can pass on incomplete data (risk failed-lookup-looks-like-clean-result, goal ci-gate).
+
+### Options
+
+1. Do nothing (status quo). 2. Abort the run on a failed lookup: contradicts fault-tolerant-lookups and fails CI on network flakiness. 3. Stay fail-soft, record failures as data, report them, and let the user opt in to a strict exit.
+
+### Decision (proposed)
+
+Option 3. Adapters record each failure (source, affected purls, message) via the repository; the vulnerability-lookup-status report shows not-requested, complete or incomplete with the affected components; one warning line is printed on stderr; --fail-on-lookup-errors exits with the new code 4 (policy violations, exit 1, take precedence) and is a usage error (exit 3) without a live source. Adapter caches are scoped to one run and record outcomes, so a failure is neither retried per referencing purl nor remembered across runs.
+
+### Consequences
+
+A degraded lookup is visible in the report, on stderr and, opt-in, in the exit status. Adds a report key, a CLI option and an exit code (public contracts). Does not cover purls that are never looked up (unsupported type, no version); that is a follow-up. A 404/410 answer is a lookup miss, not a failure. :complete attests only that every request returned a parseable 2xx answer of the expected shape (an OSV answer with fewer results than purls is a failure); it does not attest that the service's answer is right. Failure messages (service URL, JDK exception text) appear on stdout in the report; the report cells are not markdown-escaped beyond pipes and newlines (risk unsanitized-markdown-output). Does not supersede the two decisions above: the fail-soft default and the per-input-kind policy stay; their documented weakness is addressed.
+
+### Evidence
+
+dev/plans/lookup-failure-reporting.md; application/report.clj (vulnerability-lookup-status), application/repository.clj (record-lookup-failure!), adapter/vulnerability/*.clj, adapter/ui/cli.clj."
+   :maturity :proposed
    :tags #{"solution strategy"}}
 
   {:el :decision
@@ -187,6 +213,16 @@ logic is tested once, adapters depend inward on the domain only, and the depende
    :to :sbom-tool.goal/live-vulnerability-lookup}
 
   {:el :implements
+   :id :sbom-tool.decision/report-lookup-failures-implements-live-vulnerability-lookup-goal
+   :from :sbom-tool.decision/report-lookup-failures
+   :to :sbom-tool.goal/live-vulnerability-lookup}
+
+  {:el :implements
+   :id :sbom-tool.decision/report-lookup-failures-implements-ci-gate-goal
+   :from :sbom-tool.decision/report-lookup-failures
+   :to :sbom-tool.goal/ci-gate}
+
+  {:el :implements
    :id :sbom-tool.decision/shared-domain-parsers-implements-live-vulnerability-lookup-goal
    :from :sbom-tool.decision/shared-domain-parsers
    :to :sbom-tool.goal/live-vulnerability-lookup}
@@ -252,7 +288,7 @@ Option 3. Explicit local inputs are as much 'the user's input' as an SBOM file a
 
 ### Consequences
 
-Predictable behavior per input kind. Known weakness: a degraded lookup is indistinguishable from 'no additional vulnerabilities' in the report, so a gate can pass on incomplete data (open idea in dev/ideas.md).
+Predictable behavior per input kind. Known weakness: without --fail-on-lookup-errors a degraded lookup does not change the exit status, so a gate can pass on incomplete data; the failure is recorded and reported (decision report-lookup-failures).
 
 ### Evidence
 

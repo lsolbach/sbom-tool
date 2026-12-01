@@ -198,6 +198,57 @@
                      frequencies)
    :affected-components (count (vulnerabilities-by-component))})
 
+(defn vulnerability-lookup-status
+  "Returns whether the live vulnerability lookup of this run is complete, so
+   that a failed lookup can be told apart from \"no vulnerabilities found\"
+   (live lookups are fail-soft: a failure only warns and resolves to no
+   vulnerabilities, see `repo/record-lookup-failure!`):
+
+   * `:status` is `:not-requested` when no live source was selected (nothing
+     was attempted), `:complete` when every request succeeded, or
+     `:incomplete` when at least one failed;
+   * `:source` is the selected live source (`:none` if none);
+   * `:failed-components` are the consolidated components (id, name, version,
+     `:purl`, `:sources`) whose purl a failure covers, i.e. components whose
+     live results cannot be trusted;
+   * `:failures` is one `{:source :purl-count :message}` entry per recorded
+     failure, for diagnosis.
+
+   Vulnerabilities embedded in the SBOMs are not affected by a failed lookup;
+   `:incomplete` only qualifies the live supplement."
+  []
+  (let [source (or (repo/lookup-source) :none)
+        failures (repo/lookup-failures)]
+    (cond
+      (= :none source)
+      {:source :none :status :not-requested :failed-components [] :failures []}
+
+      (empty? failures)
+      {:source source :status :complete :failed-components [] :failures []}
+
+      :else
+      (let [failed-purls (into #{} (mapcat :purls) failures)]
+        {:source source
+         :status :incomplete
+         :failed-components
+         (->> (repo/consolidated-components)
+              (keep (fn [component]
+                      (let [purl (get-in component [::sbom/identifiers ::sbom/purl])]
+                        (when (contains? failed-purls purl)
+                          (with-provenance component
+                            {:id (::sbom/id component)
+                             :name (::sbom/name component)
+                             :version (::sbom/version component)
+                             :purl purl})))))
+              (sort-by (juxt :name :version))
+              vec)
+         :failures
+         (->> failures
+              (map (fn [{:keys [source purls message]}]
+                     {:source source :purl-count (count purls) :message message}))
+              (sort-by (juxt (comp name :source) :message))
+              vec)}))))
+
 (defn- vex-exempted-ids
   "Returns the vulnerability ids that a loaded `repo/vex-statements` VEX
    statement exempts (see `sbom-tool.domain.vex/exempted?`) for **every**

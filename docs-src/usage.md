@@ -57,9 +57,10 @@ sbom-tool -I sboms -r all-license -o json
 | `-l, --license-policy PATH`         | —          | EDN license policy file (see [example-license-policy.edn](../example-license-policy.edn)); falls back to the bundled default policy |
 | `-V, --vulnerability-policy PATH`   | —          | EDN vulnerability policy file (see [example-vulnerability-policy.edn](../example-vulnerability-policy.edn)); falls back to the bundled default policy |
 | `-L, --spdx-license-list PATH`      | —          | SPDX license list JSON file (`json/licenses.json` from [spdx/license-list-data](https://github.com/spdx/license-list-data)); falls back to a bundled snapshot |
-| `-r, --report REPORT`               | `all-license` | Report to generate: `licenses`, `license-status-summary`, `license-summary`, `multi-licensed`, `unidentified-licenses`, `blacklisted-licenses`, `copyright`, `missing-copyright`, `vulnerabilities`, `vulnerability-summary`, `blocked-vulnerabilities`, `all-license` (every license report, which includes both copyright reports), `all-copyrights` (just the copyright reports), `all-vulnerabilities` (every vulnerability report) or `all` (all of the above) |
+| `-r, --report REPORT`               | `all-license` | Report to generate: `licenses`, `license-status-summary`, `license-summary`, `multi-licensed`, `unidentified-licenses`, `blacklisted-licenses`, `copyright`, `missing-copyright`, `vulnerabilities`, `vulnerability-summary`, `blocked-vulnerabilities`, `vulnerability-lookup-status`, `all-license` (every license report, which includes both copyright reports), `all-copyrights` (just the copyright reports), `all-vulnerabilities` (every vulnerability report) or `all` (all of the above) |
 | `-o, --output-format FORMAT`        | `edn`      | Output format: `edn`, `json` or `markdown` |
 | `-f, --fail-on-violations`          | `false`    | Exit with status 1 if there are blacklisted licenses or policy-blocked vulnerabilities |
+| `--fail-on-lookup-errors`           | `false`    | Exit with status 4 if a live vulnerability lookup failed for some components, so the results may be incomplete (see "Failed lookups" below); requires a `-D` source other than `none`; status 1 takes precedence |
 | `-d, --debug`                       | `false`    | On failure, append the full exception cause chain to the error message, for troubleshooting |
 | `-h, --help`                        | —          | Print usage                         |
 
@@ -70,7 +71,8 @@ sbom-tool -I sboms -r all-license -o json
 | `0`  | Success (including `--help`) |
 | `1`  | `--fail-on-violations` found a blacklisted license or a policy-blocked vulnerability, for usage in CI/CD |
 | `2`  | A runtime/data error: an SBOM or policy file could not be read or parsed, or a report could not be rendered |
-| `3`  | A CLI usage error: bad or missing arguments |
+| `3`  | A CLI usage error: bad or missing arguments, or `--fail-on-lookup-errors` without a live `-D` source |
+| `4`  | `--fail-on-lookup-errors` and a live vulnerability lookup failed for some components (status 1 takes precedence when both apply) |
 
 ## Troubleshooting
 
@@ -173,9 +175,9 @@ key, and its findings flow through the same `vulnerability` report, `vulnerabili
 `blocked-vulnerabilities` and `--fail-on-violations` gating as SBOM-embedded ones -- they show up
 identically, just with `"deps.dev"` as their `:source`.
 
-A failed lookup (network error, an unrecognized purl type, or an advisory with no usable id)
-never aborts the run: it is logged as a warning on stderr and treated as "no additional
-vulnerabilities for this component," so the rest of the report is unaffected.
+A failed request never aborts the run; see [Failed lookups](#failed-lookups). An unrecognized purl
+type or an advisory with no usable id is not a failure: it simply yields no additional
+vulnerabilities.
 
 ### GitHub Advisory Database
 
@@ -193,9 +195,9 @@ variable. Its findings flow through the same `vulnerability` report, `vulnerabil
 `blocked-vulnerabilities` and `--fail-on-violations` gating as SBOM-embedded ones -- they show up
 identically, just with `"GitHub Advisory Database"` as their `:source`.
 
-A failed lookup (network error, an unrecognized purl type, or an advisory with no usable id) never
-aborts the run: it is logged as a warning on stderr and treated as "no additional vulnerabilities
-for the affected components", so the rest of the report is unaffected.
+A failed request never aborts the run; see [Failed lookups](#failed-lookups). An unrecognized purl
+type or an advisory with no usable id is not a failure: it simply yields no additional
+vulnerabilities.
 
 ### OSV
 
@@ -218,9 +220,39 @@ it falls back to computing a CVSS v3 Base Score from a `CVSS_V3` vector in the r
 `CVSS_V2` vector (using CVSS v2's own three-band Low/Medium/High scale, which has no "Critical") --
 `:unknown` only when none of the three is present.
 
-A failed lookup (network error, an unversioned/unsupported purl, or a record with no usable id)
-never aborts the run: it is logged as a warning on stderr and treated as "no additional
-vulnerabilities for the affected components," so the rest of the report is unaffected.
+A failed request never aborts the run; see [Failed lookups](#failed-lookups). An
+unversioned/unsupported purl or a record with no usable id is not a failure: it simply yields no
+additional vulnerabilities.
+
+### Failed lookups
+
+A failed request to a live source (network error, non-2xx response, timeout, oversize or
+malformed response) never aborts the run, because a service you did not name yourself can be
+unavailable for reasons outside your control. But a failed lookup does not look like a clean
+result either, because without that a CI gate could pass on incomplete data:
+
+- **stderr:** every failure is logged as a warning, and after the report one more line says
+  `Vulnerability lookup incomplete for N component(s)`. Standard output is unchanged.
+- **Report:** `vulnerability-lookup-status` (part of `all-vulnerabilities` and `all`, or request it
+  on its own with `-r vulnerability-lookup-status`) has the `status` `not-requested` (no `-D`
+  source), `complete` or `incomplete`. For `incomplete` it lists the components whose lookup
+  failed (`failed-components`) and the failed requests (`failures`). A component in
+  `failed-components` may have vulnerabilities that this run could not see.
+- **Exit status:** with `--fail-on-lookup-errors` the process exits with status 4 when the status is
+  `incomplete` and prints why on stderr. If `--fail-on-violations` also applies and finds a
+  violation, status 1 takes precedence. The option requires a `-D` source other than `none`
+  (otherwise it is a usage error, status 3), because without a live lookup there is nothing that
+  can fail.
+
+The live lookups run for every `--report`, so the stderr warning and `--fail-on-lookup-errors` also
+apply to, say, a license-only report when a `-D` source is selected.
+
+A 404 or 410 answer (the service is up but does not know the package or record) is a lookup miss,
+not a failure. An OSV answer with fewer results than requested purls is a failure.
+
+`incomplete` only qualifies the live lookups. Vulnerabilities embedded in the SBOMs are reported
+either way. Components that a source never looks up (no purl, an unsupported purl type, no version)
+are not failures and are not listed.
 
 ## VEX (OpenVEX)
 
