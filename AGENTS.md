@@ -52,7 +52,7 @@ Questions about the architecture of the SBOM Tool (elements, actors, systems, de
 
 ## Where Things Live
 * Model files in `models/sbom-tool`: `architecture.edn`, `code.edn`, `concepts.edn`, `goals.edn`, `use-cases.edn`, `constraints.edn`, `decisions.edn`, `views.edn`.
-* Decisions are `:decision` elements in `decisions.edn`, tagged `"solution strategy"`, linked with `:implements` to goals and constraints.
+* Decisions are `:decision` elements in `decisions.edn`, tagged by arc42 section (solution strategy, architecture, crosscutting concept), linked with `:implements` to goals and constraints.
 * Risks and technical debts are `:risk` elements in `risks.edn`, technical debts are tagged `"technical debt"`, linked with `:risk-for` to the affected elements.
 * Plans for larger features are in `dev/plans/*.md`, ideas in `dev/ideas.md`, assessments in `dev/assessments`. Check for an existing plan before starting and keep its status current.
 * Plan format: title `# Plan: <name>`, header lines `**Status:**`, `**Date:**` (ISO), `**Related:**`, then sections Goals, Non-goals, Problem, Design, Step-by-step implementation, File-by-file summary, Verification, Risks / open questions, Follow-ups. Existing plans are the template.
