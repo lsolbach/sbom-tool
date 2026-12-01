@@ -16,6 +16,10 @@
 | Title | Description |
 |---|---|
 | [SBOM Tool Container View](./sbom-tool/container-view.md) | Shows the containers of the SBOM Tool and their interactions |
+## Component Views
+| Title | Description |
+|---|---|
+| [SBOM Tool CLI Component View](./sbom-tool/component-view.md) | Shows the components of the SBOM Tool CLI |
 ## State Machine Views
 | Title | Description |
 |---|---|

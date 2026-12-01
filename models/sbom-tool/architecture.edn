@@ -9,7 +9,57 @@
           :id :sbom-tool/cli
           :name "SBOM Tool CLI"
           :desc "Command-line application that reads SBOM files and reports license and vulnerability compliance."
-          :tech "Clojure"}}}
+          :tech "Clojure"
+          :ct #{{:el :component
+                 :id :sbom-tool.component/sbom-readers
+                 :name "SBOM Readers"
+                 :desc "Parse CycloneDX and SPDX files into the canonical SBOM model."
+                 :tech "Clojure"}
+                {:el :component
+                 :id :sbom-tool.component/component-consolidation
+                 :name "Component Consolidation"
+                 :desc "Merges components describing the same package and holds them in the repository."
+                 :tech "Clojure"}
+                {:el :component
+                 :id :sbom-tool.component/license-classifier
+                 :name "License Classifier"
+                 :desc "Classifies component licenses against the policy and enriches them from the SPDX license list."
+                 :tech "Clojure"}
+                {:el :component
+                 :id :sbom-tool.component/vulnerability-classifier
+                 :name "Vulnerability Classifier"
+                 :desc "Classifies component vulnerabilities by severity (CVSS) against the policy."
+                 :tech "Clojure"}
+                {:el :component
+                 :id :sbom-tool.component/vulnerability-lookup
+                 :name "Vulnerability Lookup"
+                 :desc "Opt-in live lookup of vulnerabilities by purl in OSV, deps.dev and GitHub advisories."
+                 :tech "Clojure"}
+                {:el :component
+                 :id :sbom-tool.component/vex-processor
+                 :name "VEX Processor"
+                 :desc "Reads OpenVEX documents and applies their statements to vulnerabilities."
+                 :tech "Clojure"}
+                {:el :component
+                 :id :sbom-tool.component/policy-reader
+                 :name "Policy Reader"
+                 :desc "Reads and validates license and vulnerability policy files."
+                 :tech "Clojure"}
+                {:el :component
+                 :id :sbom-tool.component/report-generator
+                 :name "Report Generator"
+                 :desc "Builds the license, copyright and vulnerability reports from the repository."
+                 :tech "Clojure"}
+                {:el :component
+                 :id :sbom-tool.component/report-renderers
+                 :name "Report Renderers"
+                 :desc "Render report data as markdown or JSON."
+                 :tech "Clojure"}
+                {:el :component
+                 :id :sbom-tool.component/command-line-interface
+                 :name "Command-Line Interface"
+                 :desc "Parses arguments, wires the components, prints output and sets the exit code."
+                 :tech "Clojure"}}}}}
 
   {:el :person
    :id :sbom-tool/user
@@ -139,5 +189,212 @@
    :to :sbom-tool/cli
    :name "Invokes"
    :tech "CLI"}
+
+  {:el :implements
+   :id :sbom-tool.component/sbom-readers-implements-read-sbom
+   :from :sbom-tool.component/sbom-readers
+   :to :sbom-tool.usecase/read-sbom}
+
+  {:el :implements
+   :id :sbom-tool.component/component-consolidation-implements-consolidate-components
+   :from :sbom-tool.component/component-consolidation
+   :to :sbom-tool.usecase/consolidate-components}
+
+  {:el :implements
+   :id :sbom-tool.component/license-classifier-implements-classify-licenses
+   :from :sbom-tool.component/license-classifier
+   :to :sbom-tool.usecase/classify-licenses}
+
+  {:el :implements
+   :id :sbom-tool.component/vulnerability-classifier-implements-classify-vulnerabilities
+   :from :sbom-tool.component/vulnerability-classifier
+   :to :sbom-tool.usecase/classify-vulnerabilities}
+
+  {:el :implements
+   :id :sbom-tool.component/vulnerability-lookup-implements-lookup-vulnerabilities
+   :from :sbom-tool.component/vulnerability-lookup
+   :to :sbom-tool.usecase/lookup-vulnerabilities}
+
+  {:el :implements
+   :id :sbom-tool.component/vex-processor-implements-apply-vex-statements
+   :from :sbom-tool.component/vex-processor
+   :to :sbom-tool.usecase/apply-vex-statements}
+
+  {:el :implements
+   :id :sbom-tool.component/policy-reader-implements-define-compliance-policy
+   :from :sbom-tool.component/policy-reader
+   :to :sbom-tool.usecase/define-compliance-policy}
+
+  {:el :implements
+   :id :sbom-tool.component/report-generator-implements-generate-license-report
+   :from :sbom-tool.component/report-generator
+   :to :sbom-tool.usecase/generate-license-report}
+
+  {:el :implements
+   :id :sbom-tool.component/report-generator-implements-generate-copyright-report
+   :from :sbom-tool.component/report-generator
+   :to :sbom-tool.usecase/generate-copyright-report}
+
+  {:el :implements
+   :id :sbom-tool.component/report-generator-implements-generate-vulnerability-report
+   :from :sbom-tool.component/report-generator
+   :to :sbom-tool.usecase/generate-vulnerability-report}
+
+  {:el :implements
+   :id :sbom-tool.component/report-renderers-implements-render-report
+   :from :sbom-tool.component/report-renderers
+   :to :sbom-tool.usecase/render-report}
+
+  {:el :implements
+   :id :sbom-tool.component/command-line-interface-implements-analyze-sbom-compliance
+   :from :sbom-tool.component/command-line-interface
+   :to :sbom-tool.usecase/analyze-sbom-compliance}
+
+  {:el :implements
+   :id :sbom-tool.component/command-line-interface-implements-enforce-policy-gate
+   :from :sbom-tool.component/command-line-interface
+   :to :sbom-tool.usecase/enforce-policy-gate}
+
+  ; interactions between components, derived from the namespace dependencies in code.edn
+
+  {:el :request
+   :id :sbom-tool.component/command-line-interface-requests-sbom-readers
+   :from :sbom-tool.component/command-line-interface
+   :to :sbom-tool.component/sbom-readers
+   :name "Reads SBOMs"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/command-line-interface-requests-policy-reader
+   :from :sbom-tool.component/command-line-interface
+   :to :sbom-tool.component/policy-reader
+   :name "Reads policies"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/command-line-interface-requests-vulnerability-lookup
+   :from :sbom-tool.component/command-line-interface
+   :to :sbom-tool.component/vulnerability-lookup
+   :name "Looks up vulnerabilities (opt-in)"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/command-line-interface-requests-vex-processor
+   :from :sbom-tool.component/command-line-interface
+   :to :sbom-tool.component/vex-processor
+   :name "Reads VEX documents"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/command-line-interface-requests-license-classifier
+   :from :sbom-tool.component/command-line-interface
+   :to :sbom-tool.component/license-classifier
+   :name "Reads SPDX license list"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/command-line-interface-requests-report-generator
+   :from :sbom-tool.component/command-line-interface
+   :to :sbom-tool.component/report-generator
+   :name "Builds reports"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/command-line-interface-requests-report-renderers
+   :from :sbom-tool.component/command-line-interface
+   :to :sbom-tool.component/report-renderers
+   :name "Renders reports"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/sbom-readers-requests-component-consolidation
+   :from :sbom-tool.component/sbom-readers
+   :to :sbom-tool.component/component-consolidation
+   :name "Adds components"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/vulnerability-lookup-requests-component-consolidation
+   :from :sbom-tool.component/vulnerability-lookup
+   :to :sbom-tool.component/component-consolidation
+   :name "Stores vulnerabilities"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/policy-reader-requests-component-consolidation
+   :from :sbom-tool.component/policy-reader
+   :to :sbom-tool.component/component-consolidation
+   :name "Stores policies"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/policy-reader-requests-license-classifier
+   :from :sbom-tool.component/policy-reader
+   :to :sbom-tool.component/license-classifier
+   :name "Validates license policy"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/policy-reader-requests-vulnerability-classifier
+   :from :sbom-tool.component/policy-reader
+   :to :sbom-tool.component/vulnerability-classifier
+   :name "Validates vulnerability policy"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/report-generator-requests-component-consolidation
+   :from :sbom-tool.component/report-generator
+   :to :sbom-tool.component/component-consolidation
+   :name "Reads components"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/report-generator-requests-license-classifier
+   :from :sbom-tool.component/report-generator
+   :to :sbom-tool.component/license-classifier
+   :name "Classifies licenses"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/report-generator-requests-vulnerability-classifier
+   :from :sbom-tool.component/report-generator
+   :to :sbom-tool.component/vulnerability-classifier
+   :name "Classifies vulnerabilities"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/report-generator-requests-vex-processor
+   :from :sbom-tool.component/report-generator
+   :to :sbom-tool.component/vex-processor
+   :name "Applies VEX statements"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/vulnerability-classifier-requests-vex-processor
+   :from :sbom-tool.component/vulnerability-classifier
+   :to :sbom-tool.component/vex-processor
+   :name "Applies VEX statements"
+   :tech "function call"}
+
+  {:el :request
+   :id :sbom-tool.component/vulnerability-lookup-requests-osv
+   :from :sbom-tool.component/vulnerability-lookup
+   :to :sbom-tool/osv
+   :name "Looks up vulnerabilities (opt-in)"
+   :tech "HTTPS/JSON"}
+
+  {:el :request
+   :id :sbom-tool.component/vulnerability-lookup-requests-deps-dev
+   :from :sbom-tool.component/vulnerability-lookup
+   :to :sbom-tool/deps-dev
+   :name "Looks up vulnerabilities (opt-in)"
+   :tech "HTTPS/JSON"}
+
+  {:el :request
+   :id :sbom-tool.component/vulnerability-lookup-requests-github-advisory
+   :from :sbom-tool.component/vulnerability-lookup
+   :to :sbom-tool/github-advisory
+   :name "Looks up vulnerabilities (opt-in)"
+   :tech "HTTPS/JSON"}
   ;
   }

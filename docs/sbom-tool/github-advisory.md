@@ -12,6 +12,7 @@ GitHub's advisory database, queried through the GitHub REST API.
 |---|---|---|---|---|
 | [SBOM Tool CLI](../sbom-tool/cli.md) | Looks up vulnerabilities (opt-in) | [GitHub Advisory Database](../sbom-tool/github-advisory.md) | HTTPS/JSON |  |
 | [SBOM Tool](../sbom-tool/sbom-tool.md) | Looks up vulnerabilities (opt-in) | [GitHub Advisory Database](../sbom-tool/github-advisory.md) | HTTPS/JSON |  |
+| [Vulnerability Lookup](../sbom-tool/component/vulnerability-lookup.md) | Looks up vulnerabilities (opt-in) | [GitHub Advisory Database](../sbom-tool/github-advisory.md) | HTTPS/JSON |  |
 
 ## System Context View
 ![System Context View for the SBOM Tool](../sbom-tool/context-view.png)

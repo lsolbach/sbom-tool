@@ -11,6 +11,7 @@ Google's open source insights service (deps.dev), queried by purl for vulnerabil
 | From | Name | To | Technology | Description |
 |---|---|---|---|---|
 | [SBOM Tool CLI](../sbom-tool/cli.md) | Looks up vulnerabilities (opt-in) | [deps.dev](../sbom-tool/deps-dev.md) | HTTPS/JSON |  |
+| [Vulnerability Lookup](../sbom-tool/component/vulnerability-lookup.md) | Looks up vulnerabilities (opt-in) | [deps.dev](../sbom-tool/deps-dev.md) | HTTPS/JSON |  |
 | [SBOM Tool](../sbom-tool/sbom-tool.md) | Looks up vulnerabilities (opt-in) | [deps.dev](../sbom-tool/deps-dev.md) | HTTPS/JSON |  |
 
 ## System Context View

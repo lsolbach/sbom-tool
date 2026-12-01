@@ -11,6 +11,7 @@ Google's open source vulnerability database (osv.dev), queried by purl.
 | From | Name | To | Technology | Description |
 |---|---|---|---|---|
 | [SBOM Tool](../sbom-tool/sbom-tool.md) | Looks up vulnerabilities (opt-in) | [OSV](../sbom-tool/osv.md) | HTTPS/JSON |  |
+| [Vulnerability Lookup](../sbom-tool/component/vulnerability-lookup.md) | Looks up vulnerabilities (opt-in) | [OSV](../sbom-tool/osv.md) | HTTPS/JSON |  |
 | [SBOM Tool CLI](../sbom-tool/cli.md) | Looks up vulnerabilities (opt-in) | [OSV](../sbom-tool/osv.md) | HTTPS/JSON |  |
 
 ## System Context View

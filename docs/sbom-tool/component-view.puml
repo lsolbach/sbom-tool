@@ -1,0 +1,46 @@
+@startuml component-view
+!include <C4/C4_Component.puml>
+!include <awslib14/AWSCommon>
+!include <awslib14/AWSC4Integration>
+!include <azure/AzureCommon>
+!include <azure/AzureC4Integration>
+!include <tupadr3/common>
+!include <tupadr3/devicons/clojure>
+title Component View for the SBOM Tool CLI
+Component(sbomTool_component_vulnerabilityLookup, "Vulnerability Lookup", $descr="Opt-in live lookup of vulnerabilities by purl in OSV, deps.dev and GitHub advisories.", $techn="Clojure", $sprite="clojure")
+System_Ext(sbomTool_githubAdvisory, "GitHub Advisory Database", $descr="GitHub's advisory database, queried through the GitHub REST API.")
+Component(sbomTool_component_reportRenderers, "Report Renderers", $descr="Render report data as markdown or JSON.", $techn="Clojure", $sprite="clojure")
+System_Ext(sbomTool_depsDev, "deps.dev", $descr="Google's open source insights service (deps.dev), queried by purl for vulnerability data.")
+Component(sbomTool_component_reportGenerator, "Report Generator", $descr="Builds the license, copyright and vulnerability reports from the repository.", $techn="Clojure", $sprite="clojure")
+System_Ext(sbomTool_osv, "OSV", $descr="Google's open source vulnerability database (osv.dev), queried by purl.")
+Component(sbomTool_component_policyReader, "Policy Reader", $descr="Reads and validates license and vulnerability policy files.", $techn="Clojure", $sprite="clojure")
+Component(sbomTool_component_vulnerabilityClassifier, "Vulnerability Classifier", $descr="Classifies component vulnerabilities by severity (CVSS) against the policy.", $techn="Clojure", $sprite="clojure")
+Component(sbomTool_component_vexProcessor, "VEX Processor", $descr="Reads OpenVEX documents and applies their statements to vulnerabilities.", $techn="Clojure", $sprite="clojure")
+Component(sbomTool_component_commandLineInterface, "Command-Line Interface", $descr="Parses arguments, wires the components, prints output and sets the exit code.", $techn="Clojure", $sprite="clojure")
+Component(sbomTool_component_componentConsolidation, "Component Consolidation", $descr="Merges components describing the same package and holds them in the repository.", $techn="Clojure", $sprite="clojure")
+Component(sbomTool_component_licenseClassifier, "License Classifier", $descr="Classifies component licenses against the policy and enriches them from the SPDX license list.", $techn="Clojure", $sprite="clojure")
+Component(sbomTool_component_sbomReaders, "SBOM Readers", $descr="Parse CycloneDX and SPDX files into the canonical SBOM model.", $techn="Clojure", $sprite="clojure")
+Rel(sbomTool_component_reportGenerator, sbomTool_component_componentConsolidation, "Reads components", $techn="function call")
+Rel(sbomTool_component_policyReader, sbomTool_component_vulnerabilityClassifier, "Validates vulnerability policy", $techn="function call")
+Rel(sbomTool_component_reportGenerator, sbomTool_component_vexProcessor, "Applies VEX statements", $techn="function call")
+Rel(sbomTool_component_commandLineInterface, sbomTool_component_sbomReaders, "Reads SBOMs", $techn="function call")
+Rel(sbomTool_component_vulnerabilityLookup, sbomTool_depsDev, "Looks up vulnerabilities (opt-in)", $techn="HTTPS/JSON")
+Rel(sbomTool_component_policyReader, sbomTool_component_licenseClassifier, "Validates license policy", $techn="function call")
+Rel(sbomTool_component_commandLineInterface, sbomTool_component_reportRenderers, "Renders reports", $techn="function call")
+Rel(sbomTool_component_vulnerabilityLookup, sbomTool_component_componentConsolidation, "Stores vulnerabilities", $techn="function call")
+Rel(sbomTool_component_vulnerabilityClassifier, sbomTool_component_vexProcessor, "Applies VEX statements", $techn="function call")
+Rel(sbomTool_component_commandLineInterface, sbomTool_component_reportGenerator, "Builds reports", $techn="function call")
+Rel(sbomTool_component_reportGenerator, sbomTool_component_licenseClassifier, "Classifies licenses", $techn="function call")
+Rel(sbomTool_component_vulnerabilityLookup, sbomTool_osv, "Looks up vulnerabilities (opt-in)", $techn="HTTPS/JSON")
+Rel(sbomTool_component_reportGenerator, sbomTool_component_vulnerabilityClassifier, "Classifies vulnerabilities", $techn="function call")
+Rel(sbomTool_component_commandLineInterface, sbomTool_component_licenseClassifier, "Reads SPDX license list", $techn="function call")
+Rel(sbomTool_component_policyReader, sbomTool_component_componentConsolidation, "Stores policies", $techn="function call")
+Rel(sbomTool_component_sbomReaders, sbomTool_component_componentConsolidation, "Adds components", $techn="function call")
+Rel(sbomTool_component_commandLineInterface, sbomTool_component_vexProcessor, "Reads VEX documents", $techn="function call")
+Rel(sbomTool_component_commandLineInterface, sbomTool_component_policyReader, "Reads policies", $techn="function call")
+Rel(sbomTool_component_commandLineInterface, sbomTool_component_vulnerabilityLookup, "Looks up vulnerabilities (opt-in)", $techn="function call")
+Rel(sbomTool_component_vulnerabilityLookup, sbomTool_githubAdvisory, "Looks up vulnerabilities (opt-in)", $techn="HTTPS/JSON")
+SHOW_LEGEND()
+@enduml
+
+' (generated by Overarch with template views/c4-view.puml.cmb)

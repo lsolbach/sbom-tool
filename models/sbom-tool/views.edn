@@ -8,6 +8,7 @@
    :desc "Shows the use cases and actors of the SBOM Tool"
    :layout :left-right
    :selection {:namespace-prefix "sbom-tool"
+               :!el :component
                :!ids #{:sbom-tool/sbom-tool :sbom-tool/cli}}
    :include :relations}
 
@@ -26,6 +27,15 @@
    :desc "Shows the containers of the SBOM Tool and their interactions"
    :selection {:namespace-prefix "sbom-tool"}
    :include :related}
+
+  {:el :component-view
+   :id :sbom-tool/component-view
+   :name "SBOM Tool CLI Component View"
+   :title "Component View for the SBOM Tool CLI"
+   :desc "Shows the components of the SBOM Tool CLI"
+   :selection [{:namespace "sbom-tool.component"}
+               {:ids #{:sbom-tool/osv :sbom-tool/deps-dev :sbom-tool/github-advisory}}]
+   :include :relations}
 
   {:el :concept-view
    :id :sbom-tool/concept-view
