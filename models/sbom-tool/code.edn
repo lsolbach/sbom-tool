@@ -315,8 +315,6 @@
   {:el :dependency :id :sbom-tool.code.adapter.vulnerability/github-advisory-depends-on-util-functions
    :from :sbom-tool.code.adapter.vulnerability/github-advisory :to :sbom-tool.code.util/functions}
 
-  {:el :dependency :id :sbom-tool.code.adapter.vex/openvex-depends-on-domain-vex
-   :from :sbom-tool.code.adapter.vex/openvex :to :sbom-tool.code.domain/vex}
   {:el :dependency :id :sbom-tool.code.adapter.vex/openvex-depends-on-util-functions
    :from :sbom-tool.code.adapter.vex/openvex :to :sbom-tool.code.util/functions}
 
@@ -355,5 +353,54 @@
    :from :sbom-tool.code.adapter.ui/cli :to :sbom-tool.code.adapter.report/markdown}
   {:el :dependency :id :sbom-tool.code.adapter.ui/cli-depends-on-adapter-report-json
    :from :sbom-tool.code.adapter.ui/cli :to :sbom-tool.code.adapter.report/json}
+
+  ; realization of the architecture components by packages and namespaces
+  ; (not mapped: domain.sbom, the canonical model shared by all components, and the util leaf)
+
+  {:el :implements :id :sbom-tool.code.adapter/sbom-implements-sbom-readers
+   :from :sbom-tool.code.adapter/sbom :to :sbom-tool.component/sbom-readers}
+
+  {:el :implements :id :sbom-tool.code.domain/component-implements-component-consolidation
+   :from :sbom-tool.code.domain/component :to :sbom-tool.component/component-consolidation}
+  {:el :implements :id :sbom-tool.code.application/repository-implements-component-consolidation
+   :from :sbom-tool.code.application/repository :to :sbom-tool.component/component-consolidation}
+
+  {:el :implements :id :sbom-tool.code.domain/license-implements-license-classifier
+   :from :sbom-tool.code.domain/license :to :sbom-tool.component/license-classifier}
+  {:el :implements :id :sbom-tool.code.adapter.license/spdx-implements-license-classifier
+   :from :sbom-tool.code.adapter.license/spdx :to :sbom-tool.component/license-classifier}
+
+  {:el :implements :id :sbom-tool.code.domain/vulnerability-implements-vulnerability-classifier
+   :from :sbom-tool.code.domain/vulnerability :to :sbom-tool.component/vulnerability-classifier}
+  {:el :implements :id :sbom-tool.code.domain/cvss-implements-vulnerability-classifier
+   :from :sbom-tool.code.domain/cvss :to :sbom-tool.component/vulnerability-classifier}
+
+  {:el :implements :id :sbom-tool.code.adapter/vulnerability-implements-vulnerability-lookup
+   :from :sbom-tool.code.adapter/vulnerability :to :sbom-tool.component/vulnerability-lookup}
+  {:el :implements :id :sbom-tool.code.adapter/http-implements-vulnerability-lookup
+   :from :sbom-tool.code.adapter/http :to :sbom-tool.component/vulnerability-lookup}
+  {:el :implements :id :sbom-tool.code.domain/purl-implements-vulnerability-lookup
+   :from :sbom-tool.code.domain/purl :to :sbom-tool.component/vulnerability-lookup}
+
+  {:el :implements :id :sbom-tool.code.domain/vex-implements-vex-processor
+   :from :sbom-tool.code.domain/vex :to :sbom-tool.component/vex-processor}
+  {:el :implements :id :sbom-tool.code.adapter.vex/openvex-implements-vex-processor
+   :from :sbom-tool.code.adapter.vex/openvex :to :sbom-tool.component/vex-processor}
+
+  {:el :implements :id :sbom-tool.code.adapter/policies-implements-policy-reader
+   :from :sbom-tool.code.adapter/policies :to :sbom-tool.component/policy-reader}
+
+  {:el :implements :id :sbom-tool.code.application/report-implements-report-generator
+   :from :sbom-tool.code.application/report :to :sbom-tool.component/report-generator}
+
+  {:el :implements :id :sbom-tool.code.application/template-implements-report-renderers
+   :from :sbom-tool.code.application/template :to :sbom-tool.component/report-renderers}
+  {:el :implements :id :sbom-tool.code.adapter/report-implements-report-renderers
+   :from :sbom-tool.code.adapter/report :to :sbom-tool.component/report-renderers}
+
+  {:el :implements :id :sbom-tool.code.adapter.ui/cli-implements-command-line-interface
+   :from :sbom-tool.code.adapter.ui/cli :to :sbom-tool.component/command-line-interface}
+  {:el :implements :id :sbom-tool.code.adapter.ui/errors-implements-command-line-interface
+   :from :sbom-tool.code.adapter.ui/errors :to :sbom-tool.component/command-line-interface}
   ;
   }

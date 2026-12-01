@@ -25,6 +25,10 @@
 |---|---|
 | [License Status Derivation](./sbom-tool/license-status-view.md) | Base status from the policy and the downgrade to reviewed |
 | [Vulnerability Status Derivation](./sbom-tool/vulnerability-status-view.md) | Precedence of VEX, policy exemption and severity gate, and exemption expiry |
+## Code Views
+| Title | Description |
+|---|---|
+| [SBOM Tool Code View](./sbom-tool/code-view.md) | Shows the packages and namespaces of the SBOM Tool and their dependencies |
 ## Glossary Views
 | Title | Description |
 |---|---|

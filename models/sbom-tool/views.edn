@@ -37,6 +37,16 @@
                {:ids #{:sbom-tool/osv :sbom-tool/deps-dev :sbom-tool/github-advisory}}]
    :include :relations}
 
+  {:el :code-view
+   :id :sbom-tool/code-view
+   :name "SBOM Tool Code View"
+   :title "Packages and Namespaces of the SBOM Tool"
+   :desc "Shows the packages and namespaces of the SBOM Tool and their dependencies"
+   :layout :top-down
+   :selection {:namespace-prefix "sbom-tool.code"
+               :!el :implements}
+   :include :relations}
+
   {:el :concept-view
    :id :sbom-tool/concept-view
    :name "SBOM Tool Concept View"
