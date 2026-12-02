@@ -1,6 +1,6 @@
 # SBOM Tool
 Reads software bill of material (SBOM) files and reports on them.
-* CycloneDX 1.6 and SPDX 2.2 formats must be supported
+* CycloneDX 1.6 and SPDX 2.2/2.3 formats must be supported
   * Other formats/versions could be added
 * SBOM Tool implements a canonical SBOM model for SBOMs
   * Adapters handling specific SBOM formats must parse to the canonical SBOM model
