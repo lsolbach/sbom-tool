@@ -8,6 +8,7 @@ Read CycloneDX 1.6 and SPDX 2.2/2.3 SBOM files, with room to add further formats
 | Requirement | Description |
 |---|---|
 | [extensible formats and sources](../../sbom-tool/requirement/extensible-formats-and-sources.md) | SBOM formats, policy formats, report formats and vulnerability sources can be added without changing the core. |
+| [mandated input standards](../../sbom-tool/requirement/mandated-input-standards.md) | CycloneDX 1.6 and SPDX 2.2/2.3 are the mandated baseline SBOM formats/versions the tool must support, independent of which further formats are added. |
 
 ## Implementing Decisions
 | Decision | Description |

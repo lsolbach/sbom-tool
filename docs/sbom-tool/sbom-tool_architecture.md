@@ -62,8 +62,6 @@ The following constraints impact the solution space for the SBOM Tool.
 | Constraint | Description |
 |---|---|
 | [Eclipse Public License 1.0](../sbom-tool/constraint/epl-license.md) | The project is licensed under the Eclipse Public License 1.0 (EPL-1.0, see LICENSE); included dependencies must be compatible with it. |
-| [mandated input standards](../sbom-tool/constraint/mandated-input-standards.md) | CycloneDX 1.6 and SPDX 2.2 are the mandated baseline SBOM formats/versions the tool must support, independent of which further formats are added. |
-| [sbom-tool namespace prefix](../sbom-tool/constraint/namespace-prefix-convention.md) | Every project namespace is prefixed with `sbom-tool`. |
 
 <!-- PA-BEGIN(ArchitectureConstraints2) -->
 <!-- PA-END(ArchitectureConstraints2) -->
@@ -103,17 +101,18 @@ The supported use cases show the scope of the system from a business perspective
 ### Decisions
 | Decision | Description |
 |---|---|
-| [adopt Clean Architecture layering](../sbom-tool/decision/clean-architecture-layering.md) | The codebase is structured as domain/application/adapter layers (src/sbom_tool/domain, application, adapter, see AGENTS.md), keeping SBOM-format and I/O concerns in adapters, independent of the core logic. |
+| [adopt Clean Architecture layering](../sbom-tool/decision/clean-architecture-layering.md) | The code is split into domain, application and adapter layers; dependencies point inward, and format and I/O concerns stay in adapters. |
 | [implement in Clojure](../sbom-tool/decision/implement-in-clojure.md) | The tool is implemented in Clojure (currently 1.12.5, see project.clj). |
 | [keep live lookups fail-soft, but report their failures and offer a strict exit](../sbom-tool/decision/report-lookup-failures.md) | A failed live vulnerability lookup still never aborts the run, but is recorded per component, shown in the vulnerability-lookup-status report and on stderr, and --fail-on-lookup-errors turns it into exit code 4. |
 | [let a license review resolve open cases but never override the blacklist](../sbom-tool/decision/reviewed-never-overrides-blacklist.md) | A reviewed component overrides grey, unidentified and no-license statuses only; blacklisted and whitelisted results stay as computed, and proprietary, reviewed or no-license components never affect the exit status. |
 | [make live vulnerability lookup opt-in and fail-soft](../sbom-tool/decision/opt-in-fail-soft-live-lookup.md) | The tool runs fully offline unless a vulnerability source is selected; a failed lookup warns on stderr and yields no additional vulnerabilities instead of aborting the run. |
-| [normalize SBOM formats into one canonical model](../sbom-tool/decision/canonical-sbom-model.md) | Format-specific adapters (CycloneDX, SPDX) must parse into one canonical SBOM model (AGENTS.md), so reporting and policy logic is written once, independent of the input format. |
+| [normalize SBOM formats into one canonical model](../sbom-tool/decision/canonical-sbom-model.md) | Format adapters (CycloneDX, SPDX) parse into one canonical SBOM model, so reporting and policy logic is written once. |
+| [prefix all project namespaces with sbom-tool](../sbom-tool/decision/namespace-prefix-sbom-tool.md) | Every project namespace is prefixed with `sbom-tool`. |
 | [resolve conflicting VEX statements to the most conservative status](../sbom-tool/decision/vex-most-conservative-status-wins.md) | VEX statements are applied only via an explicit --vex-path; when several match, affected beats under-investigation beats fixed beats not-affected, so a stale not-affected claim cannot hide an affected one. |
-| [separate exit codes per failure category](../sbom-tool/decision/separate-exit-codes-per-failure-category.md) | Usage errors, policy violations (--fail-on-violations) and runtime/data errors each have their own exit code (0 success, 1 policy violation, 2 runtime/data error, 3 usage error, see dev/plans/cli-error-codes.md), plus 4 for the opt-in --fail-on-lookup-errors (see decision report-lookup-failures), forming a stable contract for CI/CD consumers. |
+| [separate exit codes per failure category](../sbom-tool/decision/separate-exit-codes-per-failure-category.md) | Success, policy violation, runtime/data error, usage error and incomplete lookup each have their own exit code (0, 1, 2, 3, 4), a stable contract for CI/CD. |
 | [share the adapters' HTTP infrastructure in adapter.http and general helpers in util](../sbom-tool/decision/shared-adapter-support.md) | The osv, deps-dev and github-advisory adapters share one HTTP namespace (adapter.http) and general helpers in the util folder for key reading, bounded concurrency and warnings. |
-| [support uberjar and Babashka execution](../sbom-tool/decision/multi-runtime-support.md) | Beyond `lein run`, the tool also runs as a prebuilt uberjar and as a Babashka script (bb.edn), so it can be used without a Leiningen installation (see README.md). |
-| [use Leiningen as the build tool](../sbom-tool/decision/leiningen-build.md) | Leiningen (project.clj) manages dependencies, runs tests and produces the uberjar. |
+| [support uberjar and Babashka execution](../sbom-tool/decision/multi-runtime-support.md) | Beyond `lein run`, the tool runs as an uberjar and under Babashka, so it can be used without Leiningen. |
+| [use Leiningen as the build tool](../sbom-tool/decision/leiningen-build.md) | Leiningen (project.clj) manages dependencies and produces the uberjar; bb.edn runs the tests. |
 
 <!-- PA-BEGIN(SolutionStrategy2) -->
 <!-- PA-END(SolutionStrategy2) -->
@@ -211,7 +210,6 @@ This sections contains the important quality requirements for the SBOM Tool.
 | [a degraded lookup is visible](../sbom-tool/requirement/lookup-completeness-visible.md) | A failed live vulnerability lookup is distinguishable from "no vulnerabilities found" in the report and on stderr, and can optionally fail the run. |
 | [actionable error messages and diagnostics](../sbom-tool/requirement/actionable-diagnostics.md) | Errors name the failing input and the cause; --debug gives details for diagnosis, and stdout stays clean for reports. |
 | [bounded load on external services](../sbom-tool/requirement/bounded-lookup-load.md) | Live lookups use batching and a fixed number of concurrent requests. |
-| [configurable policies](../sbom-tool/requirement/configurable-policies.md) | License and vulnerability policies are set in a policy file, not in code. |
 | [credentials are sent only to their own service](../sbom-tool/requirement/credentials-only-to-own-service.md) | An API key is sent only to the host of the service it belongs to, over HTTPS, and is never printed or logged. |
 | [extensible formats and sources](../sbom-tool/requirement/extensible-formats-and-sources.md) | SBOM formats, policy formats, report formats and vulnerability sources can be added without changing the core. |
 | [lookup failures do not abort the run](../sbom-tool/requirement/fault-tolerant-lookups.md) | A failed live lookup is reported as a warning and the remaining results are still produced. |

@@ -8,7 +8,25 @@ VEX statements are applied only via an explicit --vex-path; when several match, 
 solution strategy
 
 ## Documentation
-Also: only not-affected and fixed suppress a vulnerability from the blocking report and exit code, and only for components a statement actually names. A malformed VEX file the user pointed at fails loudly, unlike live lookups. Evidence: dev/plans/vex-openvex-adapter.md, domain/vex.clj.
+### Context
+
+Several suppliers can publish OpenVEX statements for the same product and vulnerability, and they can disagree (goal vex-suppression). A stale or over-optimistic not_affected claim must not hide a genuine affected claim from another document, because VEX can suppress a vulnerability from the blocking report and the exit code. The OpenVEX specification does not mandate a conflict resolution.
+
+### Options
+
+1. Most conservative status wins: affected, then under-investigation, then fixed, then not-affected. 2. The statement with the most recent timestamp wins. 3. Reject conflicting statements.
+
+### Decision
+
+Option 1, for simplicity and safety: ambiguity always favors safety, not convenience. VEX is inert unless the user passes --vex-path. Only not-affected and fixed suppress a vulnerability from the blocking report and the exit code, and only for components a statement actually names (matched by purl, then cpe). affected and under-investigation only annotate it. A malformed VEX file the user pointed at fails loudly, unlike live lookups (decision failure-policy-by-input-kind).
+
+### Consequences
+
+A conflict can never silently suppress a finding. The rule is coarse: a supplier's later, corrected not-affected statement cannot override an older affected one from another source. Revisit it if real multi-supplier conflicts prove this too restrictive.
+
+### Evidence
+
+dev/plans/vex-openvex-adapter.md; domain/vex.clj (vex-entry, exempted?), adapter/vex/openvex.clj.
 
 
 ## Navigation

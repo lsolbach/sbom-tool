@@ -1,11 +1,32 @@
 
 # separate exit codes per failure category (Decision)
 ## Description
-Usage errors, policy violations (--fail-on-violations) and runtime/data errors each have their own exit code (0 success, 1 policy violation, 2 runtime/data error, 3 usage error, see dev/plans/cli-error-codes.md), plus 4 for the opt-in --fail-on-lookup-errors (see decision report-lookup-failures), forming a stable contract for CI/CD consumers.
+Success, policy violation, runtime/data error, usage error and incomplete lookup each have their own exit code (0, 1, 2, 3, 4), a stable contract for CI/CD.
 
 
 ## Tags
 solution strategy
+
+## Documentation
+### Context
+
+A CI pipeline decides from the exit code whether a build fails and why (goal ci-gate). Originally usage errors shared code 1 with policy violations, so a pipeline could not tell 'a policy was violated' from 'the tool was called wrongly' (dev/plans/cli-error-codes.md).
+
+### Options
+
+1. Keep two non-zero codes. 2. One code per failure category.
+
+### Decision
+
+Option 2: 0 success, 1 policy violation (--fail-on-violations), 2 runtime or data error, 3 CLI usage error (or failed --validate) and 4 an incomplete live lookup with the opt-in --fail-on-lookup-errors (decision report-lookup-failures). A policy violation (1) takes precedence over 4.
+
+### Consequences
+
+Pipelines can react to each category (requirement stable-exit-codes). The codes are a public contract, so changing or adding one is a Tier 3 change, and the README table must be kept in sync.
+
+### Evidence
+
+dev/plans/cli-error-codes.md, adapter/ui/cli.clj (-main), adapter/ui/errors.clj, README.md (exit codes).
 
 ## Implemented Requirements
 | Requirement | Description |

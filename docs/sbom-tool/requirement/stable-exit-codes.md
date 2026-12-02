@@ -23,7 +23,7 @@ Reliability and operability.
 ## Implementing Decisions
 | Decision | Description |
 |---|---|
-| [separate exit codes per failure category](../../sbom-tool/decision/separate-exit-codes-per-failure-category.md) | Usage errors, policy violations (--fail-on-violations) and runtime/data errors each have their own exit code (0 success, 1 policy violation, 2 runtime/data error, 3 usage error, see dev/plans/cli-error-codes.md), plus 4 for the opt-in --fail-on-lookup-errors (see decision report-lookup-failures), forming a stable contract for CI/CD consumers. |
+| [separate exit codes per failure category](../../sbom-tool/decision/separate-exit-codes-per-failure-category.md) | Success, policy violation, runtime/data error, usage error and incomplete lookup each have their own exit code (0, 1, 2, 3, 4), a stable contract for CI/CD. |
 
 
 ## Navigation

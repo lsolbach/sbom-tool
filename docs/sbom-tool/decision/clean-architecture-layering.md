@@ -1,11 +1,32 @@
 
 # adopt Clean Architecture layering (Decision)
 ## Description
-The codebase is structured as domain/application/adapter layers (src/sbom_tool/domain, application, adapter, see AGENTS.md), keeping SBOM-format and I/O concerns in adapters, independent of the core logic.
+The code is split into domain, application and adapter layers; dependencies point inward, and format and I/O concerns stay in adapters.
 
 
 ## Tags
 solution strategy
+
+## Documentation
+### Context
+
+The tool must support several SBOM formats, policy and report formats and vulnerability sources (goals multi-format-input, multi-format-output, live-vulnerability-lookup), with more expected. Reporting and policy logic should not change when one is added (goal canonical-sbom-model).
+
+### Options
+
+1. Layers by Clean Architecture: domain, application, adapter, with dependencies pointing inward. 2. Organize by feature or by format, with format and I/O code mixed into the logic. Option 2 is a reconstructed alternative.
+
+### Decision
+
+Option 1, as stated in AGENTS.md. src/sbom_tool/domain holds the canonical SBOM model and pure logic, application the use cases and the extension points, and adapter the SBOM, policy, report, vulnerability and CLI code. Adapters parse formats into the canonical model, and the core knows neither formats nor I/O. Adapter namespaces may depend on each other as long as no cycle is introduced.
+
+### Consequences
+
+A new format or source is an additive adapter (decision multimethod-extension-points), and the core is testable without I/O (requirement pure-domain-core). Data is converted at the boundary, and the layer rules are enforced by convention and review, not by tooling. The code model's :dependency relations can be used to check them.
+
+### Evidence
+
+AGENTS.md (architecture rules), src/sbom_tool/domain, application and adapter, code model (code.edn).
 
 ## Implemented Requirements
 | Requirement | Description |

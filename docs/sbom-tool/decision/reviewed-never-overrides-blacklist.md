@@ -8,7 +8,25 @@ A reviewed component overrides grey, unidentified and no-license statuses only; 
 solution strategy
 
 ## Documentation
-A real exception to the blacklist would need its own, auditable mechanism (e.g. accepted exceptions with reason and approver). Evidence: dev/plans/proprietary-components.md ('Decisions').
+### Context
+
+A license policy can declare components as :proprietary (closed source, no license metadata expected) or :reviewed (a person already accepted an ambiguous license situation). Without that, such components keep showing up as no license, unidentified or grey, indefinitely (goals license-reporting, configurable-policy). A review mechanism must not become a silent way to defeat the blacklist.
+
+### Options
+
+1. :reviewed overrides every status, including blacklisted. 2. :reviewed overrides only the cases that need manual attention: grey, unidentified license and no license. 3. No review mechanism.
+
+### Decision
+
+Option 2. A reviewed component overrides grey, unidentified and no-license statuses only. Blacklisted and whitelisted results stay as computed. If a component is both proprietary and reviewed, proprietary wins as the more specific explanation. Proprietary, reviewed and plain no-license components never affect the exit status of --fail-on-violations.
+
+### Consequences
+
+The blacklist stays a hard block, and a reviewed component stops showing as needing attention. A real exception to the blacklist needs its own auditable mechanism (e.g. accepted exceptions with reason and approver), so that audits can tell 'already fine, a human confirmed it' from 'against policy, but explicitly excepted'. The policy file keys :proprietary and :reviewed are part of the public policy format.
+
+### Evidence
+
+dev/plans/proprietary-components.md ('Policy shape', 'Decisions'); domain/license.clj (reviewed?, proprietary?, component-report), application/report.clj (unidentified-licenses).
 
 
 ## Navigation

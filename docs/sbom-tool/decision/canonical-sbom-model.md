@@ -1,11 +1,37 @@
 
 # normalize SBOM formats into one canonical model (Decision)
 ## Description
-Format-specific adapters (CycloneDX, SPDX) must parse into one canonical SBOM model (AGENTS.md), so reporting and policy logic is written once, independent of the input format.
+Format adapters (CycloneDX, SPDX) parse into one canonical SBOM model, so reporting and policy logic is written once.
 
 
 ## Tags
 solution strategy
+
+## Documentation
+### Context
+
+CycloneDX 1.6 and SPDX 2.2/2.3 describe components, licenses and relationships differently, and more formats may follow (requirement mandated-input-standards). Reports and policies must not depend on the input format (goal canonical-sbom-model).
+
+### Options
+
+1. One canonical model that every format adapter parses into. 2. Format-specific models with reporting logic per format. 3. Use one of the formats, such as CycloneDX, as the internal model. Options 2 and 3 are reconstructed alternatives.
+
+### Decision
+
+Option 1 (AGENTS.md). Adapters in adapter.sbom (cdx, spdx) parse files into the canonical model in domain.sbom and domain.component, and a new format is a new adapter. Several documents are consolidated into one view by purl, falling back to cpe (goal consolidate-components).
+
+### Consequences
+
+Reporting and policy code is written and tested once. Information that the canonical model has no field for is lost at the boundary, and each new format needs a mapping that is kept consistent with the others. Conflicts between documents are kept visible (decision provenance-and-conflict-reporting).
+
+### Evidence
+
+src/sbom_tool/domain (sbom, component), adapter/sbom/cdx.clj and spdx.clj and their tests.
+
+## Implemented Requirements
+| Requirement | Description |
+|---|---|
+| [mandated input standards](../../sbom-tool/requirement/mandated-input-standards.md) | CycloneDX 1.6 and SPDX 2.2/2.3 are the mandated baseline SBOM formats/versions the tool must support, independent of which further formats are added. |
 
 
 ## Navigation

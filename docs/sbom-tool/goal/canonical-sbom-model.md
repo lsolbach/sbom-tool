@@ -7,8 +7,8 @@ Define a single canonical SBOM model so format-specific adapters (CycloneDX, SPD
 ## Implementing Decisions
 | Decision | Description |
 |---|---|
-| [adopt Clean Architecture layering](../../sbom-tool/decision/clean-architecture-layering.md) | The codebase is structured as domain/application/adapter layers (src/sbom_tool/domain, application, adapter, see AGENTS.md), keeping SBOM-format and I/O concerns in adapters, independent of the core logic. |
-| [normalize SBOM formats into one canonical model](../../sbom-tool/decision/canonical-sbom-model.md) | Format-specific adapters (CycloneDX, SPDX) must parse into one canonical SBOM model (AGENTS.md), so reporting and policy logic is written once, independent of the input format. |
+| [adopt Clean Architecture layering](../../sbom-tool/decision/clean-architecture-layering.md) | The code is split into domain, application and adapter layers; dependencies point inward, and format and I/O concerns stay in adapters. |
+| [normalize SBOM formats into one canonical model](../../sbom-tool/decision/canonical-sbom-model.md) | Format adapters (CycloneDX, SPDX) parse into one canonical SBOM model, so reporting and policy logic is written once. |
 
 
 ## Navigation

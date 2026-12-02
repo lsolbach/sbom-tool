@@ -23,7 +23,7 @@ Portability.
 ## Implementing Decisions
 | Decision | Description |
 |---|---|
-| [support uberjar and Babashka execution](../../sbom-tool/decision/multi-runtime-support.md) | Beyond `lein run`, the tool also runs as a prebuilt uberjar and as a Babashka script (bb.edn), so it can be used without a Leiningen installation (see README.md). |
+| [support uberjar and Babashka execution](../../sbom-tool/decision/multi-runtime-support.md) | Beyond `lein run`, the tool runs as an uberjar and under Babashka, so it can be used without Leiningen. |
 
 
 ## Navigation

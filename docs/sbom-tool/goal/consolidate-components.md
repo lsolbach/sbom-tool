@@ -4,6 +4,11 @@
 Merge components describing the same package across multiple SBOM documents (matched by purl, falling back to cpe) into one consolidated view.
 
 
+## Implementing Requirements
+| Requirement | Description |
+|---|---|
+| [component consolidation across SBOMs](../../sbom-tool/requirement/component-consolidation.md) | Components describing the same package in several SBOMs are merged by purl, falling back to cpe. |
+
 ## Implementing Decisions
 | Decision | Description |
 |---|---|

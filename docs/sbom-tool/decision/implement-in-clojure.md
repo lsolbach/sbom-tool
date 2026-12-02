@@ -7,6 +7,27 @@ The tool is implemented in Clojure (currently 1.12.5, see project.clj).
 ## Tags
 solution strategy
 
+## Documentation
+### Context
+
+The tool reads and transforms nested SBOM, policy and report data (JSON and EDN) and has to run as a short-lived CLI, also under Babashka. The original rationale for the language is not recorded; this is reconstructed from the code.
+
+### Options
+
+1. Clojure. 2. Another JVM language such as Java or Kotlin. Option 2 is a reconstructed alternative.
+
+### Decision
+
+Option 1. SBOMs, policies and reports are plain maps validated with clojure.spec, and the pure functions in the domain and application layers transform them without classes.
+
+### Consequences
+
+Small, data-oriented code with REPL-driven development, and multimethods as extension points (decision multimethod-extension-points). Contributors need to know Clojure, and the JVM start-up time is paid on every run unless Babashka is used (decision multi-runtime-support).
+
+### Evidence
+
+project.clj (org.clojure/clojure 1.12.5), src/sbom_tool.
+
 
 ## Navigation
 [List of views in namespace](./views-in-namespace.md)

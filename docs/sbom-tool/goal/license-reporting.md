@@ -7,6 +7,7 @@ Report the set of licenses in the SBOMs, licenses per component, and usage of bl
 ## Implementing Requirements
 | Requirement | Description |
 |---|---|
+| [license report](../../sbom-tool/requirement/license-report.md) | The tool reports all licenses, the licenses per component and each license's whitelist, greylist or blacklist status. |
 | [predictable report ordering](../../sbom-tool/requirement/predictable-report-order.md) | Reports list vulnerabilities by severity and license counts in a defined order. |
 
 ## Implementing Decisions

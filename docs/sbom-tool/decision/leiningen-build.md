@@ -1,11 +1,32 @@
 
 # use Leiningen as the build tool (Decision)
 ## Description
-Leiningen (project.clj) manages dependencies, runs tests and produces the uberjar.
+Leiningen (project.clj) manages dependencies and produces the uberjar; bb.edn runs the tests.
 
 
 ## Tags
 solution strategy
+
+## Documentation
+### Context
+
+The project needs dependency management, a main class and a single runnable jar (sbom-tool.jar). A Leiningen installation is not guaranteed on every developer machine or CI runner. The original rationale is not recorded; this is reconstructed.
+
+### Options
+
+1. Leiningen (project.clj). 2. deps.edn with the Clojure CLI. 3. Babashka tasks only. Options 2 and 3 are reconstructed alternatives.
+
+### Decision
+
+Option 1 is the official build tool: project.clj declares the dependencies, the main namespace (sbom-tool.adapter.ui.cli) and the uberjar name. Tests are run with bb test (bb.edn), because Leiningen may not be installed (decision multi-runtime-support).
+
+### Consequences
+
+lein uberjar gives one artifact for distribution (publish.sh). The dependencies are declared only in project.clj, and bb.edn adds no dependencies, so both must stay compatible. The dependency licenses matter for distribution (constraint epl-license).
+
+### Evidence
+
+project.clj, bb.edn, README.md (build and run).
 
 
 ## Navigation

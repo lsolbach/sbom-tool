@@ -69,7 +69,7 @@ No code change or rebuild is needed to change a policy. Source: AGENTS.md (\"Pol
 ### Quality attribute
 
 Flexibility."
-   :tags #{"quality"}}
+   :tags #{"functional"}}
 
   {:el :requirement
    :id :sbom-tool.requirement/extensible-formats-and-sources
@@ -104,6 +104,141 @@ Input is parsed with data readers only. Malformed input produces a typed error, 
 
 Security."
    :tags #{"quality"}}
+
+  {:el :requirement
+   :id :sbom-tool.requirement/mandated-input-standards
+   :name "mandated input standards"
+   :desc "CycloneDX 1.6 and SPDX 2.2/2.3 are the mandated baseline SBOM formats/versions the tool must support, independent of which further formats are added."
+   :doc "### Scenario
+
+A user runs the tool on a CycloneDX 1.6 or an SPDX 2.2 or 2.3 SBOM.
+
+### Measure
+
+Adapters parse these formats and versions into the canonical SBOM model, verified by the adapter tests. Further formats or versions may be added, but these must always remain supported. Source: AGENTS.md (CycloneDX 1.6 and SPDX 2.2), README (SPDX 2.2/2.3), maintainer.
+
+### Quality attribute
+
+Functional suitability (interoperability)."
+   :tags #{"functional"}}
+
+  {:el :implements
+   :id :sbom-tool.requirement/mandated-input-standards-implements-multi-format-input-goal
+   :from :sbom-tool.requirement/mandated-input-standards
+   :to :sbom-tool.goal/multi-format-input}
+
+  {:el :implements
+   :id :sbom-tool.requirement/mandated-input-standards-implements-sbom-tool
+   :from :sbom-tool.requirement/mandated-input-standards
+   :to :sbom-tool/sbom-tool}
+
+  {:el :requirement
+   :id :sbom-tool.requirement/license-report
+   :name "license report"
+   :desc "The tool reports all licenses, the licenses per component and each license's whitelist, greylist or blacklist status."
+   :doc "### Scenario
+
+A user or CI job runs the tool on one or more SBOMs with a license policy.
+
+### Measure
+
+The report lists the set of all licenses, the licenses per component (including multi-licensed and unidentified components) and the usage of blacklisted or greylisted licenses (neither whitelisted nor blacklisted). Verified by the report, policy and license tests. Source: AGENTS.md, use cases generate-license-report and classify-licenses.
+
+### Quality attribute
+
+Functional suitability."
+   :tags #{"functional"}}
+
+  {:el :requirement
+   :id :sbom-tool.requirement/vulnerability-report
+   :name "vulnerability report"
+   :desc "The tool reports known vulnerabilities per component and classifies them against the vulnerability policy."
+   :doc "### Scenario
+
+A user or CI job runs the tool on SBOMs that carry vulnerability data, optionally with a live lookup.
+
+### Measure
+
+The report lists vulnerabilities per component, from SBOM-embedded data and from the selected live source, and classifies each as ok, blocked, accepted or not affected. Verified by the report, vulnerability and adapter tests. Source: AGENTS.md, use cases generate-vulnerability-report and classify-vulnerabilities.
+
+### Quality attribute
+
+Functional suitability."
+   :tags #{"functional"}}
+
+  {:el :requirement
+   :id :sbom-tool.requirement/component-consolidation
+   :name "component consolidation across SBOMs"
+   :desc "Components describing the same package in several SBOMs are merged by purl, falling back to cpe."
+   :doc "### Scenario
+
+A user analyzes several SBOM files that describe overlapping sets of packages.
+
+### Measure
+
+Components with the same purl, or the same cpe when no purl exists, appear once in the consolidated view. Components with neither are never merged unless the user opts in (non-goal no-automatic-unidentified-merge). Verified by the component and repository tests. Source: goal consolidate-components.
+
+### Quality attribute
+
+Functional suitability (correctness)."
+   :tags #{"functional"}}
+
+  {:el :requirement
+   :id :sbom-tool.requirement/vex-suppression
+   :name "VEX-based vulnerability suppression"
+   :desc "OpenVEX statements downgrade or annotate vulnerabilities that are not affected or fixed, without changing other components' reports."
+   :doc "### Scenario
+
+A user supplies OpenVEX files from suppliers together with the SBOMs.
+
+### Measure
+
+A vulnerability covered by a matching not-affected or fixed statement is classified accordingly, and no other component's report changes. Verified by the VEX domain and adapter tests. Source: goal vex-suppression, plan dev/plans/vex-openvex-adapter.md.
+
+### Quality attribute
+
+Functional suitability."
+   :tags #{"functional"}}
+
+  {:el :implements
+   :id :sbom-tool.requirement/license-report-implements-license-reporting-goal
+   :from :sbom-tool.requirement/license-report
+   :to :sbom-tool.goal/license-reporting}
+
+  {:el :implements
+   :id :sbom-tool.requirement/license-report-implements-sbom-tool
+   :from :sbom-tool.requirement/license-report
+   :to :sbom-tool/sbom-tool}
+
+  {:el :implements
+   :id :sbom-tool.requirement/vulnerability-report-implements-vulnerability-reporting-goal
+   :from :sbom-tool.requirement/vulnerability-report
+   :to :sbom-tool.goal/vulnerability-reporting}
+
+  {:el :implements
+   :id :sbom-tool.requirement/vulnerability-report-implements-sbom-tool
+   :from :sbom-tool.requirement/vulnerability-report
+   :to :sbom-tool/sbom-tool}
+
+  {:el :implements
+   :id :sbom-tool.requirement/component-consolidation-implements-consolidate-components-goal
+   :from :sbom-tool.requirement/component-consolidation
+   :to :sbom-tool.goal/consolidate-components}
+
+  {:el :implements
+   :id :sbom-tool.requirement/component-consolidation-implements-sbom-tool
+   :from :sbom-tool.requirement/component-consolidation
+   :to :sbom-tool/sbom-tool}
+
+  {:el :implements
+   :id :sbom-tool.requirement/vex-suppression-implements-vex-suppression-goal
+   :from :sbom-tool.requirement/vex-suppression
+   :to :sbom-tool.goal/vex-suppression}
+
+  {:el :implements
+   :id :sbom-tool.requirement/vex-suppression-implements-sbom-tool
+   :from :sbom-tool.requirement/vex-suppression
+   :to :sbom-tool/sbom-tool}
 
   {:el :implements
    :id :sbom-tool.decision/opt-in-fail-soft-live-lookup-implements-offline-by-default

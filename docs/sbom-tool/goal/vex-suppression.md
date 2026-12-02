@@ -4,6 +4,11 @@
 Apply suppliers' OpenVEX statements to downgrade or annotate vulnerabilities assessed as not affected or fixed, without changing any other component's report.
 
 
+## Implementing Requirements
+| Requirement | Description |
+|---|---|
+| [VEX-based vulnerability suppression](../../sbom-tool/requirement/vex-suppression.md) | OpenVEX statements downgrade or annotate vulnerabilities that are not affected or fixed, without changing other components' reports. |
+
 ## Implementing Decisions
 | Decision | Description |
 |---|---|

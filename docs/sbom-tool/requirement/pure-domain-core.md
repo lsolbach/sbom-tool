@@ -23,7 +23,7 @@ Maintainability and testability.
 ## Implementing Decisions
 | Decision | Description |
 |---|---|
-| [adopt Clean Architecture layering](../../sbom-tool/decision/clean-architecture-layering.md) | The codebase is structured as domain/application/adapter layers (src/sbom_tool/domain, application, adapter, see AGENTS.md), keeping SBOM-format and I/O concerns in adapters, independent of the core logic. |
+| [adopt Clean Architecture layering](../../sbom-tool/decision/clean-architecture-layering.md) | The code is split into domain, application and adapter layers; dependencies point inward, and format and I/O concerns stay in adapters. |
 | [implement purl and CVSS parsing once in the domain, without a library](../../sbom-tool/decision/shared-domain-parsers.md) | Package URL parsing and CVSS v2/v3 base scoring are small hand-written domain namespaces shared by all vulnerability adapters, not private copies per adapter or a third-party dependency. |
 
 

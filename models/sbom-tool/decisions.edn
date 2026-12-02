@@ -5,36 +5,180 @@
    :id :sbom-tool.decision/implement-in-clojure
    :name "implement in Clojure"
    :desc "The tool is implemented in Clojure (currently 1.12.5, see project.clj)."
+   :doc "### Context
+
+The tool reads and transforms nested SBOM, policy and report data (JSON and EDN) and has to run as a short-lived CLI, also under Babashka. The original rationale for the language is not recorded; this is reconstructed from the code.
+
+### Options
+
+1. Clojure. 2. Another JVM language such as Java or Kotlin. Option 2 is a reconstructed alternative.
+
+### Decision
+
+Option 1. SBOMs, policies and reports are plain maps validated with clojure.spec, and the pure functions in the domain and application layers transform them without classes.
+
+### Consequences
+
+Small, data-oriented code with REPL-driven development, and multimethods as extension points (decision multimethod-extension-points). Contributors need to know Clojure, and the JVM start-up time is paid on every run unless Babashka is used (decision multi-runtime-support).
+
+### Evidence
+
+project.clj (org.clojure/clojure 1.12.5), src/sbom_tool."
    :tags #{"solution strategy"}}
 
   {:el :decision
    :id :sbom-tool.decision/clean-architecture-layering
    :name "adopt Clean Architecture layering"
-   :desc "The codebase is structured as domain/application/adapter layers (src/sbom_tool/domain, application, adapter, see AGENTS.md), keeping SBOM-format and I/O concerns in adapters, independent of the core logic."
+   :desc "The code is split into domain, application and adapter layers; dependencies point inward, and format and I/O concerns stay in adapters."
+   :doc "### Context
+
+The tool must support several SBOM formats, policy and report formats and vulnerability sources (goals multi-format-input, multi-format-output, live-vulnerability-lookup), with more expected. Reporting and policy logic should not change when one is added (goal canonical-sbom-model).
+
+### Options
+
+1. Layers by Clean Architecture: domain, application, adapter, with dependencies pointing inward. 2. Organize by feature or by format, with format and I/O code mixed into the logic. Option 2 is a reconstructed alternative.
+
+### Decision
+
+Option 1, as stated in AGENTS.md. src/sbom_tool/domain holds the canonical SBOM model and pure logic, application the use cases and the extension points, and adapter the SBOM, policy, report, vulnerability and CLI code. Adapters parse formats into the canonical model, and the core knows neither formats nor I/O. Adapter namespaces may depend on each other as long as no cycle is introduced.
+
+### Consequences
+
+A new format or source is an additive adapter (decision multimethod-extension-points), and the core is testable without I/O (requirement pure-domain-core). Data is converted at the boundary, and the layer rules are enforced by convention and review, not by tooling. The code model's :dependency relations can be used to check them.
+
+### Evidence
+
+AGENTS.md (architecture rules), src/sbom_tool/domain, application and adapter, code model (code.edn)."
    :tags #{"solution strategy"}}
 
   {:el :decision
    :id :sbom-tool.decision/canonical-sbom-model
    :name "normalize SBOM formats into one canonical model"
-   :desc "Format-specific adapters (CycloneDX, SPDX) must parse into one canonical SBOM model (AGENTS.md), so reporting and policy logic is written once, independent of the input format."
+   :desc "Format adapters (CycloneDX, SPDX) parse into one canonical SBOM model, so reporting and policy logic is written once."
+   :doc "### Context
+
+CycloneDX 1.6 and SPDX 2.2/2.3 describe components, licenses and relationships differently, and more formats may follow (requirement mandated-input-standards). Reports and policies must not depend on the input format (goal canonical-sbom-model).
+
+### Options
+
+1. One canonical model that every format adapter parses into. 2. Format-specific models with reporting logic per format. 3. Use one of the formats, such as CycloneDX, as the internal model. Options 2 and 3 are reconstructed alternatives.
+
+### Decision
+
+Option 1 (AGENTS.md). Adapters in adapter.sbom (cdx, spdx) parse files into the canonical model in domain.sbom and domain.component, and a new format is a new adapter. Several documents are consolidated into one view by purl, falling back to cpe (goal consolidate-components).
+
+### Consequences
+
+Reporting and policy code is written and tested once. Information that the canonical model has no field for is lost at the boundary, and each new format needs a mapping that is kept consistent with the others. Conflicts between documents are kept visible (decision provenance-and-conflict-reporting).
+
+### Evidence
+
+src/sbom_tool/domain (sbom, component), adapter/sbom/cdx.clj and spdx.clj and their tests."
    :tags #{"solution strategy"}}
+
+  {:el :decision
+   :id :sbom-tool.decision/namespace-prefix-sbom-tool
+   :name "prefix all project namespaces with sbom-tool"
+   :desc "Every project namespace is prefixed with `sbom-tool`."
+   :doc "### Context
+
+Namespaces of a library or tool can clash with those of its dependencies or of other projects on the classpath. The same prefix is used for the model ids, so code and model stay traceable. The original rationale is not recorded; this is reconstructed.
+
+### Options
+
+1. A project-wide prefix, sbom-tool. 2. Unprefixed or shorter names such as domain.sbom. Option 2 is a reconstructed alternative.
+
+### Decision
+
+Option 1. All namespaces under src, test and dev start with sbom-tool (Clojure file names use sbom_tool), and the Overarch ids use the same prefix (-S '{:namespace-prefix \"sbom-tool\"}').
+
+### Consequences
+
+No namespace clashes on the classpath, and the code model's ids can mirror the namespaces. Names get longer. The decision is internal, so it can be changed with a refactoring (and a rename of the model ids), and it is not a public contract.
+
+### Evidence
+
+AGENTS.md (project structure), project.clj (:main sbom-tool.adapter.ui.cli), src/sbom_tool."
+   :tags #{"solution strategy"}}
+
+  {:el :implements
+   :id :sbom-tool.decision/namespace-prefix-sbom-tool-implements-sbom-tool
+   :from :sbom-tool.decision/namespace-prefix-sbom-tool
+   :to :sbom-tool/sbom-tool}
 
   {:el :decision
    :id :sbom-tool.decision/leiningen-build
    :name "use Leiningen as the build tool"
-   :desc "Leiningen (project.clj) manages dependencies, runs tests and produces the uberjar."
+   :desc "Leiningen (project.clj) manages dependencies and produces the uberjar; bb.edn runs the tests."
+   :doc "### Context
+
+The project needs dependency management, a main class and a single runnable jar (sbom-tool.jar). A Leiningen installation is not guaranteed on every developer machine or CI runner. The original rationale is not recorded; this is reconstructed.
+
+### Options
+
+1. Leiningen (project.clj). 2. deps.edn with the Clojure CLI. 3. Babashka tasks only. Options 2 and 3 are reconstructed alternatives.
+
+### Decision
+
+Option 1 is the official build tool: project.clj declares the dependencies, the main namespace (sbom-tool.adapter.ui.cli) and the uberjar name. Tests are run with bb test (bb.edn), because Leiningen may not be installed (decision multi-runtime-support).
+
+### Consequences
+
+lein uberjar gives one artifact for distribution (publish.sh). The dependencies are declared only in project.clj, and bb.edn adds no dependencies, so both must stay compatible. The dependency licenses matter for distribution (constraint epl-license).
+
+### Evidence
+
+project.clj, bb.edn, README.md (build and run)."
    :tags #{"solution strategy"}}
 
   {:el :decision
    :id :sbom-tool.decision/multi-runtime-support
    :name "support uberjar and Babashka execution"
-   :desc "Beyond `lein run`, the tool also runs as a prebuilt uberjar and as a Babashka script (bb.edn), so it can be used without a Leiningen installation (see README.md)."
+   :desc "Beyond `lein run`, the tool runs as an uberjar and under Babashka, so it can be used without Leiningen."
+   :doc "### Context
+
+Users and CI jobs should run the tool without a Leiningen installation, and a fast start matters for a short-lived CLI. The README describes all three ways to run it.
+
+### Options
+
+1. Only lein run. 2. Additionally a prebuilt uberjar. 3. Additionally the Babashka launcher (bb.edn), with the same sources.
+
+### Decision
+
+Options 2 and 3. The sources run as an uberjar on the JVM and under Babashka, and bb test runs the tests.
+
+### Consequences
+
+No Leiningen is needed to use or test the tool (requirement jvm-and-babashka-portability). No dependency may be unavailable in Babashka (no clj-http, hence the JDK HTTP client in adapter.http), and JVM-only classes need a workaround. Both runtimes have to be kept working.
+
+### Evidence
+
+README.md, bb.edn, project.clj; dev/plans/deps-dev-vulnerability-adapter.md."
    :tags #{"solution strategy"}}
 
   {:el :decision
    :id :sbom-tool.decision/separate-exit-codes-per-failure-category
    :name "separate exit codes per failure category"
-   :desc "Usage errors, policy violations (--fail-on-violations) and runtime/data errors each have their own exit code (0 success, 1 policy violation, 2 runtime/data error, 3 usage error, see dev/plans/cli-error-codes.md), plus 4 for the opt-in --fail-on-lookup-errors (see decision report-lookup-failures), forming a stable contract for CI/CD consumers."
+   :desc "Success, policy violation, runtime/data error, usage error and incomplete lookup each have their own exit code (0, 1, 2, 3, 4), a stable contract for CI/CD."
+   :doc "### Context
+
+A CI pipeline decides from the exit code whether a build fails and why (goal ci-gate). Originally usage errors shared code 1 with policy violations, so a pipeline could not tell 'a policy was violated' from 'the tool was called wrongly' (dev/plans/cli-error-codes.md).
+
+### Options
+
+1. Keep two non-zero codes. 2. One code per failure category.
+
+### Decision
+
+Option 2: 0 success, 1 policy violation (--fail-on-violations), 2 runtime or data error, 3 CLI usage error (or failed --validate) and 4 an incomplete live lookup with the opt-in --fail-on-lookup-errors (decision report-lookup-failures). A policy violation (1) takes precedence over 4.
+
+### Consequences
+
+Pipelines can react to each category (requirement stable-exit-codes). The codes are a public contract, so changing or adding one is a Tier 3 change, and the README table must be kept in sync.
+
+### Evidence
+
+dev/plans/cli-error-codes.md, adapter/ui/cli.clj (-main), adapter/ui/errors.clj, README.md (exit codes)."
    :tags #{"solution strategy"}}
 
   {:el :implements
@@ -55,7 +199,7 @@
   {:el :implements
    :id :sbom-tool.decision/canonical-sbom-model-implements-mandated-input-standards
    :from :sbom-tool.decision/canonical-sbom-model
-   :to :sbom-tool.constraint/mandated-input-standards}
+   :to :sbom-tool.requirement/mandated-input-standards}
 
   {:el :implements
    :id :sbom-tool.decision/leiningen-build-implements-sbom-tool
@@ -76,7 +220,25 @@
    :id :sbom-tool.decision/opt-in-fail-soft-live-lookup
    :name "make live vulnerability lookup opt-in and fail-soft"
    :desc "The tool runs fully offline unless a vulnerability source is selected; a failed lookup warns on stderr and yields no additional vulnerabilities instead of aborting the run."
-   :doc "Rationale: network flakiness on a resource the user did not directly name should not break a CI run. Consequence and open risk: a lookup failure is recorded and shown in the vulnerability-lookup-status report and on stderr, and --fail-on-lookup-errors can fail the run on it (decision report-lookup-failures); without that option a --fail-on-violations gate can still pass on incomplete data. Contrast with the VEX decision, where malformed user-supplied files fail loudly. Evidence: dev/plans/osv-, github-advisory- and deps-dev-vulnerability-adapter.md."
+   :doc "### Context
+
+The tool reads local files by default (requirement offline-by-default). Live lookups against deps.dev, OSV or the GitHub Advisory Database add network access to a resource the user did not directly name, which can be slow, rate-limited or unavailable (goal live-vulnerability-lookup). A CI run should not break because of that.
+
+### Options
+
+1. Look up live by default and abort on a failed request. 2. Look up live by default and degrade on failure. 3. Run offline unless the user selects a source with -D/--vulnerability-source, and degrade on failure.
+
+### Decision
+
+Option 3. Without a selected source no network call is made. With one, a failed chunk or request warns once on stderr and resolves to no additional vulnerabilities, and the run continues. Contrast with the VEX files and other user-supplied inputs, which fail loudly (decision failure-policy-by-input-kind).
+
+### Consequences
+
+Runs are reproducible offline and robust against flaky services. Open risk: a failed lookup looks like a clean result, so without further handling a --fail-on-violations gate can pass on incomplete data. The failure is therefore recorded and shown in the vulnerability-lookup-status report and on stderr, and --fail-on-lookup-errors can fail the run on it (decision report-lookup-failures).
+
+### Evidence
+
+dev/plans/deps-dev-vulnerability-adapter.md, osv-vulnerability-adapter.md and github-advisory-vulnerability-adapter.md; adapter/vulnerability/*.clj."
    :tags #{"solution strategy"}}
 
   {:el :decision
@@ -109,14 +271,50 @@ dev/plans/lookup-failure-reporting.md; application/report.clj (vulnerability-loo
    :id :sbom-tool.decision/vex-most-conservative-status-wins
    :name "resolve conflicting VEX statements to the most conservative status"
    :desc "VEX statements are applied only via an explicit --vex-path; when several match, affected beats under-investigation beats fixed beats not-affected, so a stale not-affected claim cannot hide an affected one."
-   :doc "Also: only not-affected and fixed suppress a vulnerability from the blocking report and exit code, and only for components a statement actually names. A malformed VEX file the user pointed at fails loudly, unlike live lookups. Evidence: dev/plans/vex-openvex-adapter.md, domain/vex.clj."
+   :doc "### Context
+
+Several suppliers can publish OpenVEX statements for the same product and vulnerability, and they can disagree (goal vex-suppression). A stale or over-optimistic not_affected claim must not hide a genuine affected claim from another document, because VEX can suppress a vulnerability from the blocking report and the exit code. The OpenVEX specification does not mandate a conflict resolution.
+
+### Options
+
+1. Most conservative status wins: affected, then under-investigation, then fixed, then not-affected. 2. The statement with the most recent timestamp wins. 3. Reject conflicting statements.
+
+### Decision
+
+Option 1, for simplicity and safety: ambiguity always favors safety, not convenience. VEX is inert unless the user passes --vex-path. Only not-affected and fixed suppress a vulnerability from the blocking report and the exit code, and only for components a statement actually names (matched by purl, then cpe). affected and under-investigation only annotate it. A malformed VEX file the user pointed at fails loudly, unlike live lookups (decision failure-policy-by-input-kind).
+
+### Consequences
+
+A conflict can never silently suppress a finding. The rule is coarse: a supplier's later, corrected not-affected statement cannot override an older affected one from another source. Revisit it if real multi-supplier conflicts prove this too restrictive.
+
+### Evidence
+
+dev/plans/vex-openvex-adapter.md; domain/vex.clj (vex-entry, exempted?), adapter/vex/openvex.clj."
    :tags #{"solution strategy"}}
 
   {:el :decision
    :id :sbom-tool.decision/reviewed-never-overrides-blacklist
    :name "let a license review resolve open cases but never override the blacklist"
    :desc "A reviewed component overrides grey, unidentified and no-license statuses only; blacklisted and whitelisted results stay as computed, and proprietary, reviewed or no-license components never affect the exit status."
-   :doc "A real exception to the blacklist would need its own, auditable mechanism (e.g. accepted exceptions with reason and approver). Evidence: dev/plans/proprietary-components.md ('Decisions')."
+   :doc "### Context
+
+A license policy can declare components as :proprietary (closed source, no license metadata expected) or :reviewed (a person already accepted an ambiguous license situation). Without that, such components keep showing up as no license, unidentified or grey, indefinitely (goals license-reporting, configurable-policy). A review mechanism must not become a silent way to defeat the blacklist.
+
+### Options
+
+1. :reviewed overrides every status, including blacklisted. 2. :reviewed overrides only the cases that need manual attention: grey, unidentified license and no license. 3. No review mechanism.
+
+### Decision
+
+Option 2. A reviewed component overrides grey, unidentified and no-license statuses only. Blacklisted and whitelisted results stay as computed. If a component is both proprietary and reviewed, proprietary wins as the more specific explanation. Proprietary, reviewed and plain no-license components never affect the exit status of --fail-on-violations.
+
+### Consequences
+
+The blacklist stays a hard block, and a reviewed component stops showing as needing attention. A real exception to the blacklist needs its own auditable mechanism (e.g. accepted exceptions with reason and approver), so that audits can tell 'already fine, a human confirmed it' from 'against policy, but explicitly excepted'. The policy file keys :proprietary and :reviewed are part of the public policy format.
+
+### Evidence
+
+dev/plans/proprietary-components.md ('Policy shape', 'Decisions'); domain/license.clj (reviewed?, proprietary?, component-report), application/report.clj (unidentified-licenses)."
    :tags #{"solution strategy"}}
   
   {:el :decision

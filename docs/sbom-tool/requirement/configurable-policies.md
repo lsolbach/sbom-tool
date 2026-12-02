@@ -5,7 +5,7 @@ License and vulnerability policies are set in a policy file, not in code.
 
 
 ## Tags
-quality
+functional
 
 ## Documentation
 ### Scenario

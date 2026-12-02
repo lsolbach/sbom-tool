@@ -8,7 +8,25 @@ The tool runs fully offline unless a vulnerability source is selected; a failed 
 solution strategy
 
 ## Documentation
-Rationale: network flakiness on a resource the user did not directly name should not break a CI run. Consequence and open risk: a lookup failure is recorded and shown in the vulnerability-lookup-status report and on stderr, and --fail-on-lookup-errors can fail the run on it (decision report-lookup-failures); without that option a --fail-on-violations gate can still pass on incomplete data. Contrast with the VEX decision, where malformed user-supplied files fail loudly. Evidence: dev/plans/osv-, github-advisory- and deps-dev-vulnerability-adapter.md.
+### Context
+
+The tool reads local files by default (requirement offline-by-default). Live lookups against deps.dev, OSV or the GitHub Advisory Database add network access to a resource the user did not directly name, which can be slow, rate-limited or unavailable (goal live-vulnerability-lookup). A CI run should not break because of that.
+
+### Options
+
+1. Look up live by default and abort on a failed request. 2. Look up live by default and degrade on failure. 3. Run offline unless the user selects a source with -D/--vulnerability-source, and degrade on failure.
+
+### Decision
+
+Option 3. Without a selected source no network call is made. With one, a failed chunk or request warns once on stderr and resolves to no additional vulnerabilities, and the run continues. Contrast with the VEX files and other user-supplied inputs, which fail loudly (decision failure-policy-by-input-kind).
+
+### Consequences
+
+Runs are reproducible offline and robust against flaky services. Open risk: a failed lookup looks like a clean result, so without further handling a --fail-on-violations gate can pass on incomplete data. The failure is therefore recorded and shown in the vulnerability-lookup-status report and on stderr, and --fail-on-lookup-errors can fail the run on it (decision report-lookup-failures).
+
+### Evidence
+
+dev/plans/deps-dev-vulnerability-adapter.md, osv-vulnerability-adapter.md and github-advisory-vulnerability-adapter.md; adapter/vulnerability/*.clj.
 
 ## Implemented Requirements
 | Requirement | Description |

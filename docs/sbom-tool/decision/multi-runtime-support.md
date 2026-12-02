@@ -1,11 +1,32 @@
 
 # support uberjar and Babashka execution (Decision)
 ## Description
-Beyond `lein run`, the tool also runs as a prebuilt uberjar and as a Babashka script (bb.edn), so it can be used without a Leiningen installation (see README.md).
+Beyond `lein run`, the tool runs as an uberjar and under Babashka, so it can be used without Leiningen.
 
 
 ## Tags
 solution strategy
+
+## Documentation
+### Context
+
+Users and CI jobs should run the tool without a Leiningen installation, and a fast start matters for a short-lived CLI. The README describes all three ways to run it.
+
+### Options
+
+1. Only lein run. 2. Additionally a prebuilt uberjar. 3. Additionally the Babashka launcher (bb.edn), with the same sources.
+
+### Decision
+
+Options 2 and 3. The sources run as an uberjar on the JVM and under Babashka, and bb test runs the tests.
+
+### Consequences
+
+No Leiningen is needed to use or test the tool (requirement jvm-and-babashka-portability). No dependency may be unavailable in Babashka (no clj-http, hence the JDK HTTP client in adapter.http), and JVM-only classes need a workaround. Both runtimes have to be kept working.
+
+### Evidence
+
+README.md, bb.edn, project.clj; dev/plans/deps-dev-vulnerability-adapter.md.
 
 ## Implemented Requirements
 | Requirement | Description |
