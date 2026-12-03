@@ -285,6 +285,7 @@ Deviations from the plan text above:
 
 - `duplicated-warn-helpers` was narrowed, not removed: the CycloneDX and SPDX adapters still print
   their warnings inline (a follow-up below), so the risk now describes only that.
+  Resolved afterwards: both adapters now use `util.functions/warn` and the risk is removed.
 - The accepted decision's Context section still names the removed risks as history; accepted
   decisions are not edited in place.
 - The requirements `bounded-network-calls` and `credentials-only-to-own-service` are still

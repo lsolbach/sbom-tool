@@ -2,7 +2,8 @@
   (:require [cheshire.core :as json]
             [babashka.fs :as fs]
             [sbom-tool.application.repository :as repo]
-            [sbom-tool.domain.sbom :as sbom]))
+            [sbom-tool.domain.sbom :as sbom]
+            [sbom-tool.util.functions :as fns]))
 
 (defn cdx-files
   "Returns the list of CycloneDX files in the path."
@@ -265,8 +266,7 @@
   [_options path]
   (let [files (cdx-files path)]
     (when (empty? files)
-      (binding [*out* *err*]
-        (println (str "Warning: no *.cdx.json files found under " path))))
+      (fns/warn (str "no *.cdx.json files found under " path)))
     (->> files
          (map read-json)
          (map cdx->sbom)

@@ -2,23 +2,6 @@
 ;;;; Risks and Technical Debt of the SBOM Tool (arc42 section 11)
 ;;;;
 #{{:el :risk
-   :id :sbom-tool.risk/duplicated-warn-helpers
-   :name "SBOM adapters print their warnings inline"
-   :desc "The cdx and spdx adapters print 'Warning: ...' to stderr inline instead of using the shared util.functions/warn."
-   :doc "### Description
-
-adapter.sbom.cdx and adapter.sbom.spdx bind *err* and println their warnings inline. The vulnerability and VEX adapters already use the shared util.functions/warn (decision shared-adapter-support).
-
-### Impact
-
-The warning format and the destination stream can drift. Changing diagnostics (e.g. adding a verbosity switch) means touching these call sites too. Low: there is one call site per adapter.
-
-### Mitigation
-
-Use util.functions/warn in the two adapters. Not started."
-   :tags #{"technical debt"}}
-
-  {:el :risk
    :id :sbom-tool.risk/spdx-license-list-underused
    :name "SPDX license list not used as the source of truth"
    :desc "Identifiability is decided by a LicenseRef- prefix heuristic, and the list's deprecated flag is read but not reported."
@@ -187,11 +170,6 @@ Return data from the adapters and let the CLI assemble an explicit state map tha
    :id :sbom-tool.risk/unsanitized-markdown-output-risk-for-multi-format-output
    :from :sbom-tool.risk/unsanitized-markdown-output
    :to :sbom-tool.goal/multi-format-output}
-
-  {:el :risk-for
-   :id :sbom-tool.risk/duplicated-warn-helpers-risk-for-diagnostics-on-stderr
-   :from :sbom-tool.risk/duplicated-warn-helpers
-   :to :sbom-tool.decision/diagnostics-on-stderr}
 
   {:el :risk-for
    :id :sbom-tool.risk/spdx-license-list-underused-risk-for-license-reporting

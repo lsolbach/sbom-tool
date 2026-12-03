@@ -3,7 +3,8 @@
             [clojure.string :as string]
             [babashka.fs :as fs]
             [sbom-tool.application.repository :as repo]
-            [sbom-tool.domain.sbom :as sbom]))
+            [sbom-tool.domain.sbom :as sbom]
+            [sbom-tool.util.functions :as fns]))
 
 (defn spdx-files
   "Returns the list of SPDX JSON files in the path."
@@ -257,8 +258,7 @@
   [_options path]
   (let [files (spdx-files path)]
     (when (empty? files)
-      (binding [*out* *err*]
-        (println (str "Warning: no *.spdx.json files found under " path))))
+      (fns/warn (str "no *.spdx.json files found under " path)))
     (->> files
          (map read-json)
          (map spdx->sbom)
